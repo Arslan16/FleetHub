@@ -1,0 +1,82 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    container_name: elasticsearch_fleethub
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+    ports:
+      - "${ELASTIC_SEARCH_PORT}:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    restart: unless-stopped
+    networks:
+      - backend
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.4
+    container_name: kibana_fleethub
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:${ELASTIC_SEARCH_PORT}
+    ports:
+      - "${KIBANA_PORT}:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - backend
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.13.4
+    container_name: logstash_fleethub
+    volumes:
+      - ./conf/logstash:/usr/share/logstash/pipeline
+    ports:
+      - "${LOGSTASH_PORT}:5000"
+    depends_on:
+      - elasticsearch
+    networks:
+      - backend
+
+  fleet_database:
+    image: postgres:15.17
+    container_name: fleet_database
+    environment:
+      POSTGRES_DB: ${FLEET_DB_NAME}
+      POSTGRES_USER: ${FLEET_DB_USER}
+      POSTGRES_PASSWORD: ${FLEET_DB_PASSWORD}
+    ports:
+      - "${FLEET_DB_PORT}:5432"
+    volumes:
+      - fleet_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - backend
+
+  fleet_app:
+    build:
+      context: .
+      dockerfile: fleet/Dockerfile
+    container_name: fleet_app
+    depends_on:
+      - fleet_database
+      - logstash
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${FLEET_DB_USER}:${FLEET_DB_PASSWORD}@fleet_database:5432/${FLEET_DB_NAME}
+      HOST: ${FLEET_APP_HOST}
+      PORT: ${FLEET_APP_PORT}
+      LOGSTASH_HOST: logstash_fleethub
+      LOGSTASH_PORT: ${LOGSTASH_PORT}
+    ports:
+      - "${FLEET_APP_PORT}:${FLEET_APP_PORT}"
+    restart: unless-stopped
+    networks:
+      - backend
+
+volumes:
+  es_data:
+  fleet_postgres_data:
+
+networks:
+  backend:
+    driver: bridge
