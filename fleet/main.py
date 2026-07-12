@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import close_all_sessions
 
 from contextlib import asynccontextmanager
 
+from api import api_rt
 from config import (
     ASYNC_ENGINE,
     PROJECT_NAME,
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI):
 
     await close_all_sessions()
     await ASYNC_ENGINE.dispose()
+
 
 app: FastAPI = FastAPI(
     lifespan=lifespan,
@@ -52,6 +54,7 @@ async def exception_handler(request: Request, exc: Exception):
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.include_router(api_rt) # prefix "/api"
 
 
 if __name__ == "__main__":

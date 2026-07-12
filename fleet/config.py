@@ -41,3 +41,9 @@ LOGSTASH_HOST: str = os.getenv("LOGSTASH_HOST")
 
 LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
 "Пор на котором котором запущен logstash для отправки логов"
+
+AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
+"Адрес сервиса авторизации для провекри jwt"
+
+SUCCESSFUL_CODE: int = 200
+"Код успешного ответа по HTTP"

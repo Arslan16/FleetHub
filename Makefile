@@ -1,7 +1,7 @@
-.PHONY: start start-daemon stop ruff-check
+.PHONY: start start-daemon stop ruff-check ruff-fix
 
 
-start:
+start: stop
 	docker compose up --build
 
 start-daemon:
@@ -12,3 +12,6 @@ stop:
 
 ruff-check:
 	uv run ruff check
+
+ruff-fix:
+	uv run ruff check --fix
