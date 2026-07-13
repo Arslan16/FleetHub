@@ -78,7 +78,13 @@ async def register_post_handler(
         return JSONResponse({"error": "Пользователь уже существует!"}, 400)
     user_id = await users_manager.create_user(data.login, data.password)
     if isinstance(user_id, int):
-        token = create_access_token({"id": user_id, "role": UserContext.UserStatuses.client.value}, timedelta(minutes=31))
+        token = create_access_token(
+            {
+                "id": user_id,
+                "role": UserContext.UserStatuses.client.value
+            },
+            timedelta(minutes=JWT_EXP_TIME)
+        )
         response = JSONResponse({"ok": True})
         response.set_cookie(
             key="access_token",
