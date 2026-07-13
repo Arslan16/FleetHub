@@ -25,7 +25,11 @@ ASYNC_ENGINE: AsyncEngine = create_async_engine(
 FASTAPI_ASYNC_SESSIONMAKER = async_sessionmaker(ASYNC_ENGINE, expire_on_commit=False)
 "Специализированная для FastAPI асинхронная фабрика сессий БД. При вызове создает сессию"
 
-JWT_SECRET = os.getenv("JWT_SECRET", "localhost")
+JWT_SECRET: int = os.getenv("JWT_SECRET", "localhost")
+"Соль для шифрования jwt"
+
+JWT_EXP_TIME: int = int(os.getenv("JWT_EXP_TIME", "1800"))
+"Срок на который выдается jwt токен"
 
 HOST: str = os.getenv("HOST", "localhost")
 "Хост на котором будет запускаться FastAPI, по умолчанию 'localhost'"

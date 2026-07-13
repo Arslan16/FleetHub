@@ -3,6 +3,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 
+from config import JWT_EXP_TIME
 from database_utils import UsersManager
 from dependencies import get_users_manager, get_current_user
 from utils import create_access_token
@@ -39,7 +40,7 @@ async def login_post_hander(
                 key="access_token",
                 value=token,
                 httponly=True,
-                max_age=30 * 60, # срок действия 30 минут
+                max_age=JWT_EXP_TIME,
                 samesite="lax"
             )
             logger.info("Авторизация успешна!", data={"request": logger.get_request_info(request), "login": data.login})
@@ -77,13 +78,13 @@ async def register_post_handler(
         return JSONResponse({"error": "Пользователь уже существует!"}, 400)
     user_id = await users_manager.create_user(data.login, data.password)
     if isinstance(user_id, int):
-        token = create_access_token({"sub": user_id}, timedelta(minutes=31))
+        token = create_access_token({"id": user_id, "role": UserContext.UserStatuses.client.value}, timedelta(minutes=31))
         response = JSONResponse({"ok": True})
         response.set_cookie(
             key="access_token",
             value=token,
             httponly=True,
-            max_age=30 * 60,
+            max_age=JWT_EXP_TIME,
             samesite="lax"
         )
         logger.info(

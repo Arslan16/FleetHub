@@ -68,6 +68,8 @@ services:
       LOGSTASH_HOST: logstash_fleethub
       LOGSTASH_PORT: ${LOGSTASH_PORT}
       AUTHORIZE_SERVICE_URL: http://authorize_app:${AUTHORIZE_APP_PORT}
+      JWT_EXP_TIME: ${JWT_EXP_TIME}
+      JWT_SECRET: ${JWT_SECRET}
     ports:
       - "${AUTHORIZE_APP_PORT}:${AUTHORIZE_APP_PORT}"
     restart: unless-stopped
@@ -109,6 +111,21 @@ services:
     restart: unless-stopped
     networks:
       - backend
+
+  frontend_app:
+    build:
+      context: ./frontend
+    container_name: frontend_app
+    depends_on:
+      - authorize_app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+
 
 volumes:
   es_data:

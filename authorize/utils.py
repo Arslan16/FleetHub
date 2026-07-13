@@ -3,7 +3,8 @@ import jwt.exceptions
 from datetime import datetime, timedelta
 from fastapi.exceptions import HTTPException
 
-from config import JWT_SECRET
+from config import JWT_SECRET, JWT_EXP_TIME
+from logger import logger
 
 
 def create_access_token(
@@ -18,7 +19,7 @@ def create_access_token(
         expires_delta (datetime.timedelta): Время жизни токена
     """
     to_encode = data.copy()
-    expire = datetime.now() + (expires_delta or timedelta(minutes=600))
+    expire = datetime.now() + (expires_delta or timedelta(minutes=JWT_EXP_TIME))
     to_encode.update({"exp": int(expire.timestamp())})
     jwt_obj = jwt.JWT()
     jwk_obj = jwt.jwk.OctetJWK(JWT_SECRET.encode())
@@ -57,6 +58,8 @@ def decode_access_token(token: str):
         return payload
 
     except jwt.exceptions.JWTException as exc:
+        logger.exception(exc, {"token": token})
         raise HTTPException(status_code=401, detail=f"Invalid token: {str(exc)}") from exc
     except Exception as exc:
+        logger.exception(exc, {"token": token})
         raise HTTPException(status_code=401, detail="Invalid token") from exc
