@@ -34,7 +34,13 @@ async def login_post_hander(
     if await users_manager.is_password_correct(data.login, data.password):
         user: UsersTable | None = await users_manager.get_user_by_login(data.login)
         if isinstance(user, UsersTable):
-            token = create_access_token({"id": user.id, "role": user.role})
+            token = create_access_token(
+                {
+                    "id": user.id,
+                    "role": user.role,
+                    "login": data.login
+                }
+            )
             response = JSONResponse({"ok": True})
             response.set_cookie(
                 key="access_token",
@@ -43,7 +49,13 @@ async def login_post_hander(
                 max_age=JWT_EXP_TIME,
                 samesite="lax"
             )
-            logger.info("Авторизация успешна!", data={"request": logger.get_request_info(request), "login": data.login})
+            logger.info(
+                "Авторизация успешна!",
+                {
+                    "request": logger.get_request_info(request),
+                    "login": data.login
+                }
+            )
             return response
 
     logger.error("Авторизация провалена!", data={"request": logger.get_request_info(request), "login": data.login})
@@ -81,7 +93,8 @@ async def register_post_handler(
         token = create_access_token(
             {
                 "id": user_id,
-                "role": UserContext.UserStatuses.client.value
+                "role": UserContext.UserStatuses.client.value,
+                "login": data.login
             },
             timedelta(minutes=JWT_EXP_TIME)
         )
@@ -118,4 +131,11 @@ async def check_jwt_post_handler(
     Returns:
         response (JSONResponse): ответ с извлеченным user_id
     """
-    return JSONResponse({"ok": True, "id": user.id, "role": user.role})
+    return JSONResponse(
+        {
+            "ok": True,
+            "id": user.id,
+            "role": user.role,
+            "login": user.login
+        }
+    )

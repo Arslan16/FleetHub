@@ -40,3 +40,18 @@
 2. В `authorize.utils` в `decode_access_token` сделал логирование исключений
 3. В `authorize.api` использовал переменную `JWT_EXP_TIME` вместо хардкода
 4. В `authorize.api` в `register_post_handler` сделал payload для ширфования jwt с полями `id` и `role` вместо `sub` тк они ожидались при дешифровке
+
+## 0.0.4 - 2026-07-14 (03:29)
+
+### Added
+
+1. В сервисе `frontend` добавил компоненты: `NavigateBar`, `SideOptionsList`, `SideOptionsListSingleOption` и 3 заготовки рабочей области в `components.workframe`
+2. В сервисе `frontend` добавил контекст пользователя `context.UserContext` (Хранение авторизационных данных)
+3. В сервисе `frontend` реализовал изменение `workframe` в зависимости от выбора опции `pages.AuthorizedMain`
+
+### Changed
+
+1. В сервисе `authorize` в `api` для шифрования данных в `jwt` добавил поле `login`
+2. В cервисе `authorize` в `api` добавил возврат поля `login` в эндпоинте `/check`
+3. В cервисе `authorize` в `dependencies` в `get_current_user` добавил проверку наличия поля `login`
+4. В сервисе `authorize` в `schemas` в `UserContext` добавил поле `login`

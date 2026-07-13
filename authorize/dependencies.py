@@ -30,9 +30,13 @@ def get_current_user(request: Request) -> UserContext | HTTPException:
 
     try:
         payload = decode_access_token(token)
-        user_id = payload.get("id")
-        user_role = payload.get("role")
-        if user_id is None or user_role is None:
+        user_id: int | None = payload.get("id")
+        user_role: str | None = payload.get("role")
+        user_login: str | None = payload.get("login")
+
+        if user_id is None\
+        or user_role is None\
+        or user_login is None:
             raise HTTPException(
                 status_code=401,
                 detail="Invalid token"
@@ -42,10 +46,11 @@ def get_current_user(request: Request) -> UserContext | HTTPException:
             data={
                 "request": logger.get_request_info(request),
                 "user_id": user_id,
-                "role": user_role
+                "role": user_role,
+                "login": user_login
             }
         )
-        return UserContext(id=user_id, role=user_role)
+        return UserContext(id=user_id, role=user_role, login=user_login)
     except jwt.exceptions.JWTException as exc:
         logger.exception(exc, logger.get_request_info(request))
         raise HTTPException(

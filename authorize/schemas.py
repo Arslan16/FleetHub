@@ -11,6 +11,7 @@ class UserContext(BaseModel):
         admin = "admin"
     id: int
     role: str
+    login: str
 
 
 class LoginDataModel(BaseModel):
