@@ -15,3 +15,9 @@ ruff-check:
 
 ruff-fix:
 	uv run ruff check --fix
+
+restart:
+	docker compose up --build -d $(filter-out $@,$(MAKECMDGOALS))
+
+%:
+	@:

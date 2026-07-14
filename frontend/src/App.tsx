@@ -11,8 +11,7 @@ function App() {
         <BrowserRouter>
             <Routes>
                 <Route element={<ProtectedRoute />}>
-                    <Route path="/" element={<AuthorizedMain />}
-                    />
+                    <Route path="/" element={<AuthorizedMain />}/>
                 </Route>
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import DefaultButton from "../components/DefaultButton";
 
 
 function Login() {
@@ -66,7 +67,7 @@ function Login() {
                     <p id="password-warn"> {passwordWarn} </p>
 
                     <Link to="/register" className="text-blue-700 text-center">Регистрация</Link>
-                    <button className="text-center bg-blue-600 rounded-xl text-white py-2 mx-95" onClick={ log_in }>Войти</button>
+                    <DefaultButton onClick={log_in}>Войти</DefaultButton>
                 </div>
             </div>
         </>

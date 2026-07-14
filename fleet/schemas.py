@@ -18,5 +18,36 @@ class Server(BaseModel):
     ipv4: str | None = None
     ipv6: str | None = None
     os: str | None = None
-    agent_id: int | None = None
+    agent_id: str | None = None
     status: str | None = None
+
+
+server_model_json: dict = {
+    "fields": [
+        {
+            "name": "domain",
+            "type": "text",
+            "label": "Домен",
+            "required": False
+        },
+        {
+            "name": "ipv4",
+            "type": "text",
+            "label": "IPv4 адрес",
+            "required": True
+        },
+        {
+            "name": "ipv6",
+            "type": "text",
+            "label": "IPv6 адрес",
+            "required": False
+        },
+        {
+            "name": "agent_id",
+            "type": "text",
+            "label": "Идентификатор агента",
+            "required": False
+        }
+    ]
+}
+"Хранит в себе список полей и их свойства для отправлки на фронтенд"

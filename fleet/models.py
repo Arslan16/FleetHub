@@ -19,7 +19,7 @@ class ServerTable(Table):
     ipv4: Mapped[str] = mapped_column(String, unique=True, nullable=True)
     ipv6: Mapped[str] = mapped_column(String, unique=True, nullable=True)
     os: Mapped[str] = mapped_column(String, nullable=True)
-    agent_id: Mapped[int] = mapped_column(BigInteger, nullable=True)
+    agent_id: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 

@@ -1,29 +1,21 @@
-import { ServersFrame } from "./ServersFrame";
-import { MonitoringFrame } from "./MonitoringFrame";
+import { usePage } from "../../context/PageContext";
+import ServersFrame from "./ServersFrame";
+import MonitoringFrame from "./MonitoringFrame";
+import WorkFrameBase from "./WorkFrameBase";
+import NewServerFrame from "./NewServerFrame";
 
-interface RootWorkFrameProps {
-    page: string;
-}
 
-export function RootWorkFrame({ page }: RootWorkFrameProps) {
-    if (page === "servers") {
-        return (
-            <div className="bg-white rounded-2xl h-100 ml-20 w-full">
-                <ServersFrame />
-            </div>
-        )
-    }
-
-    if (page === "monitoring") {
-        return (
-            <div className="bg-white rounded-2xl h-100 ml-20 w-full">
-                <MonitoringFrame />
-            </div>
-        )
-    }
-
+export function RootWorkFrame() {
+    const pages = {
+        servers: <ServersFrame />,
+        monitoring: <MonitoringFrame />,
+        add_server: <NewServerFrame />,
+        empty: <div></div>
+    };
+    const { page } = usePage();
     return (
-        <div className="bg-white rounded-2xl h-100 ml-20 w-full">    
-        </div>
+        <WorkFrameBase>
+            { pages[page] }
+        </WorkFrameBase>
     )
 }

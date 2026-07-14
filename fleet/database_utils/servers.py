@@ -16,7 +16,7 @@ class ServersManager:
         ipv4: str | None = None,
         ipv6: str | None = None,
         os: str | None = None,
-        agent_id: int | None = None,
+        agent_id: str | None = None,
         status: str | None = None
     ) -> ServerTable | None:
         """

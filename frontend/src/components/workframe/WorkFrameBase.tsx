@@ -1,0 +1,9 @@
+function WorkFrameBase ( { children }: React.PropsWithChildren) {
+    return (
+        <div className="bg-white rounded-2xl ml-20 w-full">
+            { children }   
+        </div>
+    )
+}
+
+export default WorkFrameBase;

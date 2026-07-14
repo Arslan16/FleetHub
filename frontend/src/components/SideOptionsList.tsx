@@ -1,6 +1,10 @@
+import { usePage } from "../context/PageContext"
 import { SideOption } from "./SideOptionListSingleOption"
 
-export default function SideOptionsList ({ setPage }: {setPage: (page: string) => void}) {
+
+export default function SideOptionsList () {
+    const { setPage } = usePage();
+
     return (
         <>
         <div className="bg-white rounded-2xl h-100 w-1/6">

@@ -8,7 +8,7 @@ from dependencies import (
     authenticate_user,
     get_servers_manager
 )
-from schemas import UserContext, Server
+from schemas import UserContext, Server, server_model_json
 from logger import logger
 from models import ServerTable
 
@@ -16,6 +16,30 @@ from models import ServerTable
 api_rt: APIRouter = APIRouter(prefix="/api", dependencies=[Depends(auto_upsert_user)])
 "Роутер отвечающий за API сервиса сервреров. CRUD операции"
 
+
+@api_rt.get("/create")
+async def create_server_get_handler(
+    request: Request,
+    user: UserContext = Depends(authenticate_user)
+) -> JSONResponse:
+    """
+    Отправляет список полей и их типы необходимые для создания сервера
+
+    Args:
+        user (UserContext): информация о пользователе
+
+    Returns:
+        response (JSONResponse): Поля и их типы под ключом `fields`
+    """
+    logger.info(
+        "Запрос полей, необходимых для создания сервера",
+        {
+            "request": logger.get_request_info(request),
+            "user_id": user.id
+        }
+    )
+    return JSONResponse(server_model_json)
+    
 
 @api_rt.post("/create")
 async def create_server_post_handler(

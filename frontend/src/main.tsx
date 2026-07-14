@@ -3,12 +3,15 @@ import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './App.tsx'
 import UserProvider from './context/UserContext.tsx'
+import { PageProvider } from './context/PageContext.tsx'
 
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <UserProvider>
-      <App />
+        <PageProvider>
+          <App />
+        </PageProvider>
     </UserProvider>
   </StrictMode>,
 )
