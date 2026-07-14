@@ -39,7 +39,7 @@ async def create_server_get_handler(
         }
     )
     return JSONResponse(server_model_json)
-    
+
 
 @api_rt.post("/create")
 async def create_server_post_handler(
