@@ -95,6 +95,7 @@
 3. В сервисе `frontend` создал компонент `SingleServerCard` для отражения информации об одном сервере
 4. В сервисе `frontend` в `components.workframe.servers_page.ServersPage` добавил запрос к сервису `fleet` для получения списка серверов
 5. В сервисе `frontend` в `components.workframe.servers_page.ServersPage` сделал формирование списка серверов ниже кнопки "Добавить сервер"
+6. В сервсие `frontend` в `components.workframe.servers_page.NewServerFrame` сделал запрос к сервису `fleet` на создание сервера и обработку ответа от него
 
 ### Changed
 
