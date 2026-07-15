@@ -1,4 +1,4 @@
-from sqlalchemy import Select, exists, select
+from sqlalchemy import Select, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import ServerTable
@@ -35,31 +35,31 @@ class ServersManager:
             server (ServerTable | None): Созданная запись или None в случае ошибки
         """
         try:
-            async with self.session.begin():
-                incoming_server: ServerTable = ServerTable(
-                    user_id=user_id,
-                    domain=domain,
-                    ipv4=ipv4,
-                    ipv6=ipv6,
-                    os=os,
-                    agent_id=agent_id,
-                    status=status
-                )
-                self.session.add(incoming_server)
-                logger.info(
-                    "Создана запись о сервере",
-                    {
-                        "user_id": user_id,
-                        "domain": domain,
-                        "ipv4": ipv4,
-                        "ipv6": ipv6,
-                        "os": os,
-                        "agent_id": agent_id,
-                        "status": status
-                    }
-                )
-                await self.session.refresh(incoming_server)
-                return incoming_server
+            incoming_server: ServerTable = ServerTable(
+                user_id=user_id,
+                domain=domain,
+                ipv4=ipv4,
+                ipv6=ipv6,
+                os=os,
+                agent_id=agent_id,
+                status=status
+            )
+            self.session.add(incoming_server)
+            await self.session.commit()
+            logger.info(
+                "Создана запись о сервере",
+                {
+                    "user_id": user_id,
+                    "domain": domain,
+                    "ipv4": ipv4,
+                    "ipv6": ipv6,
+                    "os": os,
+                    "agent_id": agent_id,
+                    "status": status
+                }
+            )
+            await self.session.refresh(incoming_server)
+            return incoming_server
         except Exception as exc:
             logger.exception(
                 exc,
@@ -135,3 +135,39 @@ class ServersManager:
                 exc
             )
             return True # Для избежания дублирования данных
+
+    async def get_dict_list(
+        self,
+        user_id: int
+    ) -> list[dict]:
+        """
+        Возвращает список серверов которые есть у пользователя с определенным id
+
+        Args:
+            user_id (int): Идентификатор пользователя
+
+        Returns:
+            result( list[dict] ): список словарей
+        """
+        try:
+            stmt: Select = select(
+                ServerTable.domain,
+                ServerTable.ipv4,
+                ServerTable.ipv6,
+                ServerTable.os,
+                ServerTable.agent_id,
+                ServerTable.status,
+                func.to_char(
+                    ServerTable.created_at,
+                    'HH24:MI:SS DD.MM.YYYY'
+                ).label("created_at")
+            ).where(
+                ServerTable.user_id == user_id
+            )
+            result = await self.session.execute(stmt)
+            return [dict(server) for server in result.mappings()]
+        except Exception as exc:
+            logger.exception(
+                exc
+            )
+            return []

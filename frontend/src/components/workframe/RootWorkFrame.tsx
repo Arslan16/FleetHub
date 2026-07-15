@@ -1,8 +1,8 @@
 import { usePage } from "../../context/PageContext";
-import ServersFrame from "./ServersFrame";
+import ServersFrame from "./servers_page/ServersFrame";
 import MonitoringFrame from "./MonitoringFrame";
 import WorkFrameBase from "./WorkFrameBase";
-import NewServerFrame from "./NewServerFrame";
+import NewServerFrame from "./servers_page/NewServerFrame";
 
 
 export function RootWorkFrame() {

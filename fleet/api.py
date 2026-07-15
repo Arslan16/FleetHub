@@ -103,3 +103,34 @@ async def create_server_post_handler(
         },
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
     )
+
+
+@api_rt.get("/list")
+async def servers_list_get_handler(
+    request: Request,
+    user: UserContext = Depends(authenticate_user),
+    manager: ServersManager = Depends(get_servers_manager)
+) -> JSONResponse:
+    """
+    Отправляет список серверов пользователя в формате списка объектов json
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        user (UserContext): Информация о пользователе
+        manager (ServersManager): Менеджер для управления таблицей серверов в бд
+
+    Returns:
+        response (JSONResponse): JSON со списком серверов пользователя\n\n\
+        Поля 1 объекта: `domain`, `ipv4`, `ipv6`, `os`, `agent_id`, `status`, `created_at`
+
+    """
+    logger.info(
+        "Запрос на полуечение списка серверов",
+        {
+            "request": logger.get_request_info(request),
+            "user_id": user.id
+        }
+    )
+
+    servers: list[dict] = await manager.get_dict_list(user.id)
+    return JSONResponse(servers)

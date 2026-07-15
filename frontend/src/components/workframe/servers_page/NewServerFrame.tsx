@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-import DefaultButton from "../DefaultButton";
-import { usePage } from "../../context/PageContext";
+import DefaultButton from "../../DefaultButton";
+import { usePage } from "../../../context/PageContext";
 
 
 interface Field {
@@ -20,17 +20,18 @@ function NewServerFrame() {
 
     async function createServer() {
         // Доделать обработку ответа от сервиса серверов и сделать отображение списка внутри приложения
-        // try {
-        //     const response = await axios.post(
-        //         `${import.meta.env.VITE_FLEET_SERVICE_URL}/create`,
-        //         formData,
-        //         {
-        //             withCredentials: true
-        //         }
-        //     )
-        // } catch (error) {
-        //     console.error(error);
-        // }
+        try {
+            await axios.post(
+                `${import.meta.env.VITE_FLEET_SERVICE_URL}/create`,
+                formData,
+                {
+                    withCredentials: true
+                }
+            )
+            setPage("servers");
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     useEffect(() => {

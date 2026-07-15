@@ -81,3 +81,21 @@
 2. В сервисе `frontend` выделил компонент `WorkFrameBase` который показывает бекграунд основной рабочей области
 3. В сервисе `frontend` сделал `context.PageContext` и функцию `usePage` для управления отображения элементов внутри `RootWorkFrame` вместо каскадной передачи функции
 
+
+---
+
+## 0.0.6 - 2026-07-16 (00:19)
+
+Сделал запрос и отображение списка серверов на фронтенде
+
+### Added
+
+1. В сервисе `fleet` в `api` добавил эндпоинт `/list` на `GET` для отправки списка серверов
+2. В сервисе `fleet` в `database_utils.servers` создал функцию `get_dict_list` для извлечения списка серверов в формате `dict`
+3. В сервисе `frontend` создал компонент `SingleServerCard` для отражения информации об одном сервере
+4. В сервисе `frontend` в `components.workframe.servers_page.ServersPage` добавил запрос к сервису `fleet` для получения списка серверов
+5. В сервисе `frontend` в `components.workframe.servers_page.ServersPage` сделал формирование списка серверов ниже кнопки "Добавить сервер"
+
+### Changed
+
+1. В сервисе `frontend` в папке `src.components.workframe` создал подпапку `servers_page` куда поместил `ServersFrame` и `NewServerFrame`
