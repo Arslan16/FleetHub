@@ -151,6 +151,7 @@ class ServersManager:
         """
         try:
             stmt: Select = select(
+                ServerTable.id,
                 ServerTable.domain,
                 ServerTable.ipv4,
                 ServerTable.ipv6,
@@ -171,3 +172,31 @@ class ServersManager:
                 exc
             )
             return []
+
+    async def get_server_by_id(
+        self,
+        server_id: int
+    ) -> dict | None:
+        try:
+            stmt: Select = select(
+                ServerTable.id,
+                ServerTable.domain,
+                ServerTable.ipv4,
+                ServerTable.ipv6,
+                ServerTable.os,
+                ServerTable.agent_id,
+                ServerTable.status,
+                func.to_char(
+                    ServerTable.created_at,
+                    'HH24:MI:SS DD.MM.YYYY'
+                ).label("created_at")
+            ).where(
+                ServerTable.id == server_id
+            )
+            result = await self.session.execute(stmt)
+            return dict(result.mappings().fetchone())
+        except Exception as exc:
+            logger.exception(
+                exc
+            )
+

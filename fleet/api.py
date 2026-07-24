@@ -8,7 +8,12 @@ from dependencies import (
     authenticate_user,
     get_servers_manager
 )
-from schemas import UserContext, Server, server_model_json
+from schemas import (
+    UserContext,
+    Server,
+    ServerId,
+    server_model_json
+)
 from logger import logger
 from models import ServerTable
 
@@ -134,3 +139,50 @@ async def servers_list_get_handler(
 
     servers: list[dict] = await manager.get_dict_list(user.id)
     return JSONResponse(servers)
+
+
+@api_rt.post("/get-full-info")
+async def get_server_post_handler(
+    request: Request,
+    data: ServerId,
+    user: UserContext = Depends(authenticate_user),
+    manager: ServersManager = Depends(get_servers_manager)
+) -> JSONResponse:
+    """
+    Эндпоинт для выдачи полной информации по конкретному серверу и его ID
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        user (UserContext): Информация о пользователе
+        manager (ServersManager): Менеджер для управления таблицей серверов в бд
+
+    Returns:
+        response (JSONResponse): JSON с полной информацией о сервере\n\n\
+    """
+
+    logger.info(
+        "Запрос на полуечение полной информации о сервере",
+        {
+            "request": logger.get_request_info(request),
+            "user_id": user.id,
+            "server_id": data.id
+        }
+    )
+
+    server: dict | None = await manager.get_server_by_id(data.id)
+    if server is None:
+        return JSONResponse(
+        {
+            "ok": False,
+            "error": "Server not found"
+        },
+        status_code=status.HTTP_404_NOT_FOUND
+        )
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "server": server
+        },
+        status_code=status.HTTP_200_OK
+    )

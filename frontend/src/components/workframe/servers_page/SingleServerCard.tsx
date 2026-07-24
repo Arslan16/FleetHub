@@ -1,38 +1,39 @@
+import type { Server } from "../../../types/server";
+
+
 type SingleServerCardProps = {
-    domain: string;
-    status: string;
-    ipv4: string;
-    ipv6: string;
-    os: string;
+    server: Server
+    onClick: (id: number) => void
 };
 
+
 function SingleServerCard({
-    domain,
-    status,
-    ipv4,
-    ipv6,
-    os
+    server,
+    onClick
 }: SingleServerCardProps) {
     return (
-        <div className="flex items-center gap-6 rounded-xl border border-gray-200 bg-white mx-5 px-5 py-3 shadow-sm transition hover:shadow-md">
+        <div
+            className="flex items-center gap-6 rounded-xl border border-gray-200 bg-white mx-5 px-5 py-3 shadow-sm transition hover:shadow-md"
+            onClick={ () => { onClick(server.id) }}
+        >
             <div>
-                <span className="font-semibold">Domain:</span> {domain}
+                <span className="font-semibold">Domain:</span> {server.domain}
             </div>
 
             <div>
-                <span className="font-semibold">Status:</span> {status}
+                <span className="font-semibold">Status:</span> {server.status}
             </div>
 
             <div>
-                <span className="font-semibold">IPv4:</span> {ipv4}
+                <span className="font-semibold">IPv4:</span> {server.ipv4}
             </div>
 
             <div>
-                <span className="font-semibold">IPv6:</span> {ipv6}
+                <span className="font-semibold">IPv6:</span> {server.ipv6}
             </div>
 
             <div>
-                <span className="font-semibold">OS:</span> {os}
+                <span className="font-semibold">OS:</span> {server.os}
             </div>
         </div>
     );

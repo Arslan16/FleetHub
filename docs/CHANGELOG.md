@@ -81,7 +81,6 @@
 2. В сервисе `frontend` выделил компонент `WorkFrameBase` который показывает бекграунд основной рабочей области
 3. В сервисе `frontend` сделал `context.PageContext` и функцию `usePage` для управления отображения элементов внутри `RootWorkFrame` вместо каскадной передачи функции
 
-
 ---
 
 ## 0.0.6 - 2026-07-16 (00:19)
@@ -100,3 +99,27 @@
 ### Changed
 
 1. В сервисе `frontend` в папке `src.components.workframe` создал подпапку `servers_page` куда поместил `ServersFrame` и `NewServerFrame`
+
+---
+
+## 0.0.7 - 2026-07-24 (23:20)
+
+Добавил экран для одного сервера после выбора его из списка
+
+### Added
+
+1. В сервисе `frontend` добавил `src.context.ServerContext` для хранения `ID` выбранного сервера
+2. В сервисе `frontend` в `src.context.PageContext` добавил значение `single_server` в тип `Page`
+3. В сервисе `frontend` создал папку `src.types` в которых описал интерфейсы `Field` и `Server`
+4. В сервисе `frontend` в `src.components.workframe.RootWorkFrame` добавил компонент `SingleServerFrame`
+5. В сервисе `frontend` в `src.components.workframe.servers_page` добавил папку `single_server` в котором описал компоненты для экрана одного сервера
+6. В `docs` добавил `DevelopmentPlan.md` и `SRS.md`
+7. В сервисе `fleet` в `database_utils.servers` добавил функцию `get_server_by_id`
+8. В сервисе `fleet` в `api` добавил эндпоинт `get-full-info` для получения полной информации о сервере
+
+### Changed
+
+1. В сервисе `frontend` в `src.components.SideOptionsList` поменял `h-100` на `h-[75vh]` 
+2. В сервисе `frontend` в `src.components.workframe.WorkFrameBase` заменил `ml-20` на `ml-10`
+
+

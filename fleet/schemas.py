@@ -10,6 +10,11 @@ class UserContext(BaseModel):
     role: str
 
 
+class ServerId(BaseModel):
+    """Модель для выдачи полной информации о сервере по ID"""
+    id: int
+
+
 class Server(BaseModel):
     """
     Модель хранящая в себе основные данные о сервере

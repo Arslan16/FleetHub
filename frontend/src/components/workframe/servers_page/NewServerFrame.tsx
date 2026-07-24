@@ -3,15 +3,8 @@ import axios from "axios";
 
 import DefaultButton from "../../DefaultButton";
 import { usePage } from "../../../context/PageContext";
+import type { Field } from "../../../types/field";
 
-
-interface Field {
-    name: string;
-    type: string;
-    label: string;
-    required?: boolean;
-    default?: string | number;
-}
 
 function NewServerFrame() {
     const { setPage } = usePage();

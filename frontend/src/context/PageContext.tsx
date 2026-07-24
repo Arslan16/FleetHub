@@ -4,6 +4,7 @@ export type Page =
     | "servers"
     | "monitoring"
     | "add_server"
+    | "single_server"
     | "empty";
 
 interface PageContextType {
