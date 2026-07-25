@@ -1,16 +1,16 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import type { Server } from "../../../types/server";
-import { usePage } from "../../../context/PageContext"
-import { useServer } from "../../../context/ServerContex";
-import DefaultButton from "../../DefaultButton";
+import type { Server } from "../../types/server";
+import { usePage } from "../../context/PageContext"
+import { useServer } from "../../context/ServerContex";
+import DefaultButton from "../DefaultButton";
 import SingleServerCard from "./SingleServerCard";
 
 
 function ServersFrame() {
     const { setPage } = usePage();
     const [servers, setServers] = useState<Server[]>([]);
-    const { setServerId } = useServer();
+    const { setServer } = useServer();
 
     useEffect(() => {
         async function getServers() {
@@ -23,7 +23,8 @@ function ServersFrame() {
             setServers(response.data)
         }
         getServers()
-    }, [])
+    }, []);
+
     return (
         <div>
             <div className="pb-5">
@@ -37,9 +38,8 @@ function ServersFrame() {
                         <SingleServerCard
                             key={ server.id }
                             server={ server }
-                            onClick={ () => { 
-                                    console.log(`onClick SingleServerCard ${server.id}`)
-                                    setServerId(server.id);
+                            onClick={ () => {
+                                    setServer(server);
                                     setPage("single_server");
                                 } 
                             }

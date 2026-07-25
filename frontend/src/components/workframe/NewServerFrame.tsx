@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-import DefaultButton from "../../DefaultButton";
-import { usePage } from "../../../context/PageContext";
-import type { Field } from "../../../types/field";
+import DefaultButton from "../DefaultButton";
+import { usePage } from "../../context/PageContext";
+import type { Field } from "../../types/field";
 
 
 function NewServerFrame() {

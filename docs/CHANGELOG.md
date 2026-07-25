@@ -122,4 +122,38 @@
 1. В сервисе `frontend` в `src.components.SideOptionsList` поменял `h-100` на `h-[75vh]` 
 2. В сервисе `frontend` в `src.components.workframe.WorkFrameBase` заменил `ml-20` на `ml-10`
 
+---
 
+## 0.0.8 - 2026-07-26 (02:09)
+
+Удалена боковая панель. В окне просмотра одного сервера добавлены вкладки 'Обзор' 'Мониторинг' 'Консоль' 'Файлы'
+Добавлена возможность изменить информацию о сервере
+
+### Added
+
+1. Добавил папки-заглушки для будущих сервисов: `agent-gateway`, `monitoring`, `task`
+2. В сервисе `fleet` в `database_utils.servers` добавил функцию `is_user_server_owner` и `update_server`
+3. В сервисе `fleet` в `api` создал эндпоинт `/update` для возможности обновления сервера
+4. В сервисе `fleet` в функциях `get_server_post_handler` добавил проверку на владение сервером (`is_user_server_owner`)
+5. В сервисе `fleet` в `schemas` добавил модель `UpdateServer`
+6. В сервисе `frontend` в `src` добавил папку `api` где создал файл `server.ts` и описал функции для запросов к сервису `fleet`
+7. В сервисе `frontend` создал папку `src.components.workframe.single_server` для описания компонентов окна текущего выбранного сервера
+8. В сервисе `frontend` создал папку `src.components.workframe.single_server.overview` где сделал компонент для отображения общей информации о сервере
+9. В сервисе `frontend` в `src.components.workframe.single_server` создал компонент `ServerActions` (Кнопки удаления, паузы и перезагрузки сервера)
+10. В сервисе `frontend` в `src.components.workframe.single_server` создал компонент `ServerHeader` (Вкладки "Обзор" "Мониторинг" "Консоль" "Файлы")
+11. В сервисе `frontend` в `src.types` добавил `serverTab` - тип для описания текущей вкладки в `SingleServerFrame`
+12. В сервисе `frontend` добавлена библиотека `react-query`
+
+### Changed
+
+1. В сервисе `authorize` сделал отдельный `pyproject.toml` и в `Dockerfile` сделал полное копирование из папки authorize и синхронизацию uv с новым pyproject (удалил копирование pyproject из корня проекта)
+2. В сервисе `frontend` в `src.context.PageContext` изменил стартовую страницу с `empty` на `servers`
+3. В сервисе `frontend` в `src.context.ServerContext` вместо одного `ServerId` сделал хранение всего `Server` (Изм. методы на `setServer` соответственно и `serverId` на `server`)
+4. В сервисе `frontend` в `src.pages.AuthorizedMain` поменял `ml-20 mr-20` на `mr-10 h-[75vh]`
+5. В сервисе `frontend` в `src.components.NavigateBar` поменял `mx-20` на `mx-10`
+
+### Deleted
+
+1. В сервисе `frontend` удалены компоненты `SideOptionsList` и `SideOptionListSingleOption` (Боковая панель с кнопками "Серверы" и "Мониторинг")
+2. В сервисе `frontend` упразнена папка `src.components.workframe.servers_page`. Её компоненты перенесены в `src.components.workframe`
+3. В сервисе `frontend` в `src.context.PageContext` удалил состояние `monitoring` и `empty` из `type Page`

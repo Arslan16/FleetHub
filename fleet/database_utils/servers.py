@@ -1,4 +1,4 @@
-from sqlalchemy import Select, exists, func, select
+from sqlalchemy import Select, Update, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import ServerTable
@@ -95,8 +95,7 @@ class ServersManager:
                     ServerTable.ipv4
                 )
             ).where(
-                ServerTable.user_id == user_id,
-                ServerTable.ipv4 == ipv4
+                (ServerTable.user_id == user_id) & (ServerTable.ipv4 == ipv4)
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -126,8 +125,7 @@ class ServersManager:
                     ServerTable.ipv6
                 )
             ).where(
-                ServerTable.user_id == user_id,
-                ServerTable.ipv6 == ipv6
+                (ServerTable.user_id == user_id) & (ServerTable.ipv6 == ipv6)
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -200,3 +198,72 @@ class ServersManager:
                 exc
             )
 
+    async def is_user_server_owner(
+        self,
+        user_id: int,
+        server_id: int
+    ) -> bool:
+        """
+        Проверяет является ли пользователь владельцем сервера
+
+        Args:
+            user_id (int): Идентификатор пользователя
+            server_id (int): Идентификатор сервера
+
+        Returns:
+            result (bool): Результат проверки. В случае ошибки возвращает `False`
+        """
+        try:
+            stmt: Select = select(
+                exists(ServerTable.id)
+            ).where(
+                (ServerTable.id == server_id) & (ServerTable.user_id == user_id)
+            )
+            return await self.session.scalar(stmt)
+        except Exception as exc:
+            logger.exception(
+                exc
+            )
+            return False
+
+    async def update_server(
+        self,
+        user_id: int,
+        server_id: int,
+        domain: str | None = None,
+        ipv4: str | None = None,
+        ipv6: str | None = None,
+        agent_id: str | None = None,
+    ):
+        """
+        Обновляет данные о сервере
+
+        Args:
+            user_id (int): Идентификатор пользователя
+            server_id (int): Идентификатор сервера
+            domain (str | None): Домен сервера
+            ipv4 (str | None): IP адрес версии 4
+            ipv6 (str | None): IP адрес версии 6
+            agent_id (str | None): Идентификатор агента, который установлен на сервере
+
+        Returns:
+            result (bool): Результат обновления. В случае ошибки возвращает `False`
+        """
+        try:
+            stmt: Update = update(
+                ServerTable
+            ).where(
+                (ServerTable.id == server_id) & (ServerTable.user_id == user_id)
+            ).values(
+                domain=domain,
+                ipv4=ipv4,
+                ipv6=ipv6,
+                agent_id=agent_id
+            )
+            await self.session.execute(stmt)
+            return True
+        except Exception as exc:
+            logger.exception(
+                exc
+            )
+            return False

@@ -1,9 +1,9 @@
 import { createContext, useContext, useState } from "react";
-
+import type { Server } from "../types/server";
 
 interface ServerContextType {
-    serverId: number | undefined;
-    setServerId: React.Dispatch<React.SetStateAction<number | undefined>>;
+    server: Server | undefined;
+    setServer: React.Dispatch<React.SetStateAction<Server | undefined>>;
 }
 
 
@@ -11,13 +11,13 @@ const ServerContext = createContext<ServerContextType | null>(null);
 
 
 export function ServerProvider({ children }: { children: React.ReactNode }) {
-    const [serverId, setServerId] = useState<number>();
+    const [server, setServer] = useState<Server | undefined>();
 
     return (
         <ServerContext.Provider
             value={{
-                serverId,
-                setServerId
+                server,
+                setServer
             }}
         >
             { children }

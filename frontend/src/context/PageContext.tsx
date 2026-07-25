@@ -2,10 +2,8 @@ import { createContext, useContext, useState } from "react";
 
 export type Page =
     | "servers"
-    | "monitoring"
     | "add_server"
-    | "single_server"
-    | "empty";
+    | "single_server";
 
 interface PageContextType {
     page: Page
@@ -17,7 +15,7 @@ const PageContext = createContext<PageContextType | null>(null);
 
 
 export function PageProvider({ children }: { children: React.ReactNode }) {
-    const [page, setPage] = useState<Page>("empty");
+    const [page, setPage] = useState<Page>("servers");
 
     return (
         <PageContext.Provider

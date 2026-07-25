@@ -1,0 +1,1 @@
+export type ServerTab = "overview" | "monitoring" | "console" | "files";

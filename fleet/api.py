@@ -12,6 +12,7 @@ from schemas import (
     UserContext,
     Server,
     ServerId,
+    UpdateServer,
     server_model_json
 )
 from logger import logger
@@ -168,6 +169,21 @@ async def get_server_post_handler(
             "server_id": data.id
         }
     )
+    if not await manager.is_user_server_owner(user.id, data.id):
+        logger.error(
+            "Пользователь попытался получить информацию о сервере, который ему не принадлежит",
+            {
+                "user_id": user.id,
+                "server_id": data.id
+            }
+        )
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "User is not Server owner"
+            },
+            status_code=status.HTTP_403_FORBIDDEN
+        )
 
     server: dict | None = await manager.get_server_by_id(data.id)
     if server is None:
@@ -185,4 +201,69 @@ async def get_server_post_handler(
             "server": server
         },
         status_code=status.HTTP_200_OK
+    )
+
+
+@api_rt.post("/update")
+async def update_server_post_handler(
+    request: Request,
+    data: UpdateServer,
+    user: UserContext = Depends(authenticate_user),
+    manager: ServersManager = Depends(get_servers_manager)
+):
+    """
+    Эндпоинт для обновления информации о сервере
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        user (UserContext): Информация о пользователе
+        manager (ServersManager): Менеджер для управления таблицей серверов в бд
+
+    Returns:
+        response (JSONResponse): JSON с полной информацией о сервере\n\n\
+    """
+    logger.info(
+        "Запрос на обновление информации о сервере",
+        {
+            "request": logger.get_request_info(request),
+            "user_id": user.id,
+            "server_id": data.id
+        }
+    )
+    if not await manager.is_user_server_owner(user.id, data.id):
+        logger.error(
+            "Пользователь попытался обновить информацию о сервере, который ему не принадлежит",
+            {
+                "user_id": user.id,
+                "server_id": data.id
+            }
+        )
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "User is not Server owner"
+            },
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+
+    result: bool = await manager.update_server(
+        user_id=user.id,
+        server_id=data.id,
+        domain=data.domain,
+        ipv4=data.ipv4,
+        ipv6=data.ipv6,
+        agent_id=data.agent_id
+    )
+    if result:
+        return JSONResponse(
+            {
+                "ok": True
+            }
+        )
+    return JSONResponse(
+        {
+            "ok": False,
+            "error": "Enternal Server Error"
+        },
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
     )

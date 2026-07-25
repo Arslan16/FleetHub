@@ -1,0 +1,33 @@
+[project]
+name = "authorize"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "asyncpg>=0.31.0",
+    "fastapi>=0.139.0",
+    "httpx>=0.28.1",
+    "jwt>=1.4.0",
+    "loguru>=0.7.3",
+    "slowapi>=0.1.10",
+    "sqlalchemy>=2.0.51",
+    "uvicorn>=0.51.0",
+]
+
+[tool.ruff]
+line-length = 120
+# Эквивалент --strict
+lint.select = [
+  "E",  # pycodestyle errors
+  "F",  # pyflakes
+  "W",  # warnings
+  "N",  # pep8-naming
+  "UP", # pyupgrade
+  "B",  # flake8-bugbear
+  "A",  # flake8-builtins
+  "C4", # flake8-comprehensions
+  "SIM",# flake8-simplify
+  "PL", # pylint-like checks
+]
+lint.ignore = ["B008", "PLR0913"]

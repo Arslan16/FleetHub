@@ -4,10 +4,8 @@ RUN pip install uv
 
 WORKDIR /app
 
-COPY fleet/pyproject.toml fleet/uv.lock ./
-
-RUN uv sync --frozen
-
 COPY fleet/ ./
+
+RUN uv sync
 
 CMD ["uv", "run", "main.py"]

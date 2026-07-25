@@ -27,6 +27,17 @@ class Server(BaseModel):
     status: str | None = None
 
 
+class UpdateServer(BaseModel):
+    """
+    Модель для обновления информации о сервере
+    """
+    id: int
+    domain: str
+    ipv4: str
+    ipv6: str
+    agent_id: str | None
+
+
 server_model_json: dict = {
     "fields": [
         {
