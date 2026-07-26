@@ -157,3 +157,21 @@
 1. В сервисе `frontend` удалены компоненты `SideOptionsList` и `SideOptionListSingleOption` (Боковая панель с кнопками "Серверы" и "Мониторинг")
 2. В сервисе `frontend` упразнена папка `src.components.workframe.servers_page`. Её компоненты перенесены в `src.components.workframe`
 3. В сервисе `frontend` в `src.context.PageContext` удалил состояние `monitoring` и `empty` из `type Page`
+
+---
+
+## 0.1.0 - 2026-07-26 (21:37)
+
+Доделал CRUD с серверами - добавил возможность удалить сервер
+
+### Added
+
+1. В сервисе `fleet` в `api` добавил эндпоинт `/delete` для возможности удаления сервера по `id`
+2. В сервисе `fleet` в `database_utils.server` добавил функцию `delete_server` для удаления сервера по `id` и `user_id`
+3. В сервисе `frontend` в `src.context` добавил `DialogContext.tsx` для возможности показа универсального диалогового окна
+4. В сервисе `frontend` в `src.api.server` добавил функцию `deleteServerInfo` для запроса к `fleet` на удаление сервера
+5. В сервисе `frontend` в `src.components.workframe.single_server.ServerActions` добавил функцию `onDeleteClick` которая показывает диалог подтверждения удаления сервера
+
+### Changed
+
+1. В сервисе `fleet` в `api` в `create_server_post_handler`, `get_server_post_handler`, `update_server_post_handler` добавил логирование во всех ветках кода, и вынес логируемые данные в переменную `log_data`

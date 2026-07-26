@@ -1,4 +1,4 @@
-from sqlalchemy import Select, Update, exists, func, select, update
+from sqlalchemy import Delete, Select, Update, delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import ServerTable
@@ -259,6 +259,36 @@ class ServersManager:
                 ipv4=ipv4,
                 ipv6=ipv6,
                 agent_id=agent_id
+            )
+            await self.session.execute(stmt)
+            return True
+        except Exception as exc:
+            logger.exception(
+                exc
+            )
+            return False
+
+
+    async def delete_server(
+        self,
+        user_id: int,
+        server_id: int
+    ):
+        """
+        Обновляет данные о сервере
+
+        Args:
+            user_id (int): Идентификатор пользователя
+            server_id (int): Идентификатор сервера
+
+        Returns:
+            result (bool): `True` если ошибок не возникло, иначе `False
+        """
+        try:
+            stmt: Delete = delete(
+                ServerTable
+            ).where(
+                (ServerTable.id == server_id) & (ServerTable.user_id == user_id)
             )
             await self.session.execute(stmt)
             return True

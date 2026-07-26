@@ -36,3 +36,17 @@ export async function updateServerInfo(server: Server): Promise<{ ok: boolean; e
     )
     return response.data;
 }
+
+
+export async function deleteServerInfo(serverId: number): Promise<{ok: boolean}> {
+    const response = await axios.post(
+        `${import.meta.env.VITE_FLEET_SERVICE_URL}/delete`,
+        {
+            id: serverId
+        },
+        {
+            withCredentials: true
+        }
+    )
+    return response.data
+}

@@ -66,17 +66,16 @@ async def create_server_post_handler(
     Returns:
         response (JSONResponse): Ответ с кодом 200 или 409 или 500
     """
-    logger.info(
-        "Запрос на создание сервера",
-        {
-            "request": logger.get_request_info(request),
-            "data": data.model_dump(),
-            "user_id": user.id
-        }
-    )
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "data": data.model_dump(),
+        "user_id": user.id
+    }
+    logger.info("Запрос на создание сервера", log_data)
 
     if await manager.exists_by_ipv4(user.id, data.ipv4)\
        or await manager.exists_by_ipv6(user.id, data.ipv6):
+        logger.error("Попытка добавить сервер с существующим IP", log_data)
         return JSONResponse(
             {
                 "ok": False,
@@ -95,6 +94,7 @@ async def create_server_post_handler(
         status=data.status
     )
     if isinstance(result, ServerTable):
+        logger.info("Сервер успешно создан!", {**log_data, "id": result.id})
         return JSONResponse(
             {
                 "ok": True,
@@ -102,6 +102,7 @@ async def create_server_post_handler(
             },
             status_code=status.HTTP_200_OK
         )
+    logger.error("Сервер создать не удалось!", log_data)
     return JSONResponse(
         {
             "ok": False,
@@ -160,23 +161,14 @@ async def get_server_post_handler(
     Returns:
         response (JSONResponse): JSON с полной информацией о сервере\n\n\
     """
-
-    logger.info(
-        "Запрос на полуечение полной информации о сервере",
-        {
-            "request": logger.get_request_info(request),
-            "user_id": user.id,
-            "server_id": data.id
-        }
-    )
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "user_id": user.id,
+        "server_id": data.id
+    }
+    logger.info("Запрос на получение полной информации о сервере", log_data)
     if not await manager.is_user_server_owner(user.id, data.id):
-        logger.error(
-            "Пользователь попытался получить информацию о сервере, который ему не принадлежит",
-            {
-                "user_id": user.id,
-                "server_id": data.id
-            }
-        )
+        logger.error("Пользователь попытался получить информацию о сервере, который ему не принадлежит", log_data)
         return JSONResponse(
             {
                 "ok": False,
@@ -187,14 +179,16 @@ async def get_server_post_handler(
 
     server: dict | None = await manager.get_server_by_id(data.id)
     if server is None:
+        logger.error("Сервер с таким id не обнаружен!", log_data)
         return JSONResponse(
-        {
-            "ok": False,
-            "error": "Server not found"
-        },
-        status_code=status.HTTP_404_NOT_FOUND
+            {
+                "ok": False,
+                "error": "Server not found"
+            },
+            status_code=status.HTTP_404_NOT_FOUND
         )
 
+    logger.info("Успешно отправлена информация о сервере", log_data)
     return JSONResponse(
         {
             "ok": True,
@@ -216,28 +210,21 @@ async def update_server_post_handler(
 
     Args:
         request (Request): Текущий HTTP запрос
+        data (UpdateServer): Новые данные, на которые необходимо обновиться
         user (UserContext): Информация о пользователе
         manager (ServersManager): Менеджер для управления таблицей серверов в бд
 
     Returns:
-        response (JSONResponse): JSON с полной информацией о сервере\n\n\
+        response (JSONResponse): статус успешно или нет был обновлен сервер
     """
-    logger.info(
-        "Запрос на обновление информации о сервере",
-        {
-            "request": logger.get_request_info(request),
-            "user_id": user.id,
-            "server_id": data.id
-        }
-    )
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "user_id": user.id,
+        "server_id": data.id
+    }
+    logger.info("Запрос на обновление информации о сервере", log_data)
     if not await manager.is_user_server_owner(user.id, data.id):
-        logger.error(
-            "Пользователь попытался обновить информацию о сервере, который ему не принадлежит",
-            {
-                "user_id": user.id,
-                "server_id": data.id
-            }
-        )
+        logger.error("Пользователь попытался обновить информацию о сервере, который ему не принадлежит", log_data)
         return JSONResponse(
             {
                 "ok": False,
@@ -255,11 +242,70 @@ async def update_server_post_handler(
         agent_id=data.agent_id
     )
     if result:
+        logger.info("Информация о сервере успешно обновлена!", log_data)
         return JSONResponse(
             {
                 "ok": True
             }
         )
+    logger.error("Обновить информацию о сервере не удалось!", log_data)
+    return JSONResponse(
+        {
+            "ok": False,
+            "error": "Enternal Server Error"
+        },
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+    )
+
+
+@api_rt.post("/delete")
+async def delete_server_post_handler(
+    request: Request,
+    data: ServerId,
+    user: UserContext = Depends(authenticate_user),
+    manager: ServersManager = Depends(get_servers_manager)
+) -> JSONResponse:
+    """
+    Эндпоинт для удаления сервера
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        data (ServerId): Идентификатор сервера, который нужно удалить
+        user (UserContext): Информация о пользователе
+        manager (ServersManager): Менеджер для управления таблицей серверов в бд
+
+    Returns:
+        response (JSONResponse): статус успешно или нет был обновлен сервер
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "user_id": user.id,
+        "server_id": data.id
+    }
+    logger.info("Запрос на удаление информации о сервере", log_data)
+
+    if not await manager.is_user_server_owner(user.id, data.id):
+        logger.error("Пользователь попытался удлаить информацию о сервере, который ему не принадлежит", log_data)
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "User is not Server owner"
+            },
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+
+    result: bool = await manager.delete_server(
+        user_id=user.id,
+        server_id=data.id
+    )
+    if result:
+        logger.info("Сервер успешно удален!", log_data)
+        return JSONResponse(
+            {
+                "ok": True
+            }
+        )
+    logger.error("Удалить информацию о сервере не удалось!", log_data)
     return JSONResponse(
         {
             "ok": False,

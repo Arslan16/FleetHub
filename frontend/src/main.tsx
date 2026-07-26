@@ -7,7 +7,7 @@ import App from './App.tsx'
 import UserProvider from './context/UserContext.tsx'
 import { PageProvider } from './context/PageContext.tsx'
 import { ServerProvider } from './context/ServerContex.tsx'
-
+import { DialogProvider } from './context/DialogContext.tsx';
 
 const queryClient = new QueryClient();
 
@@ -15,13 +15,15 @@ const queryClient = new QueryClient();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <UserProvider>
-          <PageProvider>
-            <ServerProvider>
-              <App />
-            </ServerProvider>
-          </PageProvider>
-      </UserProvider>
+      <DialogProvider>
+        <UserProvider>
+            <PageProvider>
+              <ServerProvider>
+                <App />
+              </ServerProvider>
+            </PageProvider>
+        </UserProvider>
+      </DialogProvider>
     </QueryClientProvider>
   </StrictMode>,
 )
