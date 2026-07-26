@@ -1,54 +1,106 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+
 import type { Server } from "../../types/server";
-import { usePage } from "../../context/PageContext"
+import { usePage } from "../../context/PageContext";
 import { useServer } from "../../context/ServerContex";
+
 import DefaultButton from "../DefaultButton";
 import SingleServerCard from "./SingleServerCard";
 
 
 function ServersFrame() {
     const { setPage } = usePage();
-    const [servers, setServers] = useState<Server[]>([]);
     const { setServer } = useServer();
+
+    const [servers, setServers] = useState<Server[]>([]);
+    const [search, setSearch] = useState("");
+
 
     useEffect(() => {
         async function getServers() {
-            const response = await axios.get(
-                `${import.meta.env.VITE_FLEET_SERVICE_URL}/list`,
-                {
-                    withCredentials: true
-                }
-            )
-            setServers(response.data)
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_FLEET_SERVICE_URL}/list`,
+                    {
+                        withCredentials: true
+                    }
+                );
+
+                setServers(response.data);
+
+            } catch (error) {
+                console.error(error);
+            }
         }
-        getServers()
+
+        getServers();
+
     }, []);
+
+
+    const filteredServers = servers.filter((server) => {
+        const query = search.toLowerCase();
+
+        return [
+            server.domain,
+            server.ipv4,
+            server.ipv6,
+            server.os,
+            server.status
+        ]
+        .filter(Boolean)
+        .some(field => field.toLowerCase().includes(query));
+    });
 
     return (
         <div>
-            <div className="pb-5">
-                <div className="flex justify-end pt-5 pr-5">
-                    <DefaultButton onClick={() => setPage("add_server")}>Добавить сервер</DefaultButton>
-                </div>
+
+            <div className="flex gap-4 justify-between items-center pt-5 px-5 pb-5">
+
+                <input
+                    className="border rounded py-1 w-[150vh]"
+                    placeholder="Поиск сервера..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+
+                <DefaultButton
+                    onClick={() => setPage("add_server")}
+                >
+                    Добавить сервер
+                </DefaultButton>
+
             </div>
+
+
             <div className="flex flex-col gap-4">
+
                 {
-                    servers.map((server) => (
-                        <SingleServerCard
-                            key={ server.id }
-                            server={ server }
-                            onClick={ () => {
+                    filteredServers.length > 0
+                        ?
+                        filteredServers.map((server) => (
+                            <SingleServerCard
+                                key={server.id}
+                                server={server}
+                                onClick={() => {
                                     setServer(server);
                                     setPage("single_server");
-                                } 
-                            }
-                        />
-                    ))
+                                }}
+                            />
+                        ))
+                        :
+                        (
+                            <div className="text-center text-gray-500 py-10">
+                                Серверы не найдены
+                            </div>
+                        )
                 }
+
             </div>
         </div>
     )
 }
+
 
 export default ServersFrame;

@@ -16,7 +16,7 @@ export async function getFullServerInfo(serverId: number | undefined) {
 }
 
 export async function getCreateServerFileds() {
-        const response = await axios.get(
+    const response = await axios.get(
         `${import.meta.env.VITE_FLEET_SERVICE_URL}/create`,
         {
             withCredentials: true

@@ -175,3 +175,19 @@
 ### Changed
 
 1. В сервисе `fleet` в `api` в `create_server_post_handler`, `get_server_post_handler`, `update_server_post_handler` добавил логирование во всех ветках кода, и вынес логируемые данные в переменную `log_data`
+
+---
+
+## 0.1.1 - 2026-07-26 (23:29)
+
+Добавил возможность поиска сервера (Строка поиска на фрейме списка серверов)
+
+### Added
+
+1. В сервисе `frontned` в `src.components.workframe.ServersFrame` добавил состояние `search`
+2. В сервисе `frontned` в `src.components.workframe.ServersFrame` в `div` с кнопкой "Добавить сервер" добавил `input`
+
+### Changed
+
+1. В сервисе `frontned` в `src.components.workframe.ServersFrame` заменил список `servers` на `filteredServers` который формируется через функицю `.filter` от `search`
+
