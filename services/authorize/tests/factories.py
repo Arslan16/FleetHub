@@ -1,9 +1,11 @@
-import os
 import uuid
 
 from hypothesis import HealthCheck
 from hypothesis import strategies as st
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+
+from config import DATABASE_URL
+
 
 my_hypothesis_settings = {
     "max_examples": 3,
@@ -12,10 +14,10 @@ my_hypothesis_settings = {
     "suppress_health_check": [HealthCheck.function_scoped_fixture, HealthCheck.too_slow]
 }
 
-
 engine: AsyncEngine = create_async_engine(
-    os.getenv("DATABASE_URL"),
+    DATABASE_URL,
     echo=False,
+    connect_args={"ssl": False}
 )
 
 test_async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)

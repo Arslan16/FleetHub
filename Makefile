@@ -40,6 +40,11 @@ k8s-delete-deployment:
 k8s-full-clear:
 	-kubectl delete namespace fleethub
 
+test:
+	@echo "Запуск тестов для $(filter-out $@,$(MAKECMDGOALS))"
+	@for service in $(filter-out $@,$(MAKECMDGOALS)); do \
+		$(MAKE) -C services/$$service tests; \
+	done
 
 %:
 	@:

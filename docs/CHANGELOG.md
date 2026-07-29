@@ -211,3 +211,19 @@
 4. Соответственно в `compose.yaml` для приложений `fleet_app` и `authorize_app` в `environment` добавил переменные `DB_USER`, `DB_PASSWORD` `DB_NAME` `DB_PORT` вместо `DB_URL`
 5. У всех приложений в `compose.yaml` поменял `context` с `.` на `./services`
 6. В `Makefile` таргетам для работы с `docker` добавил префикс `docker-`
+
+---
+
+## 0.1.3 - 2026-07-29 (22:08)
+
+Написал 2 теста для сервиса `fleet`. Актуализировал тесты `authorize`
+
+### Added
+
+1. Добавил тесты для сервиса `fleet` (Папка `services.fleet.tests`) - добился `coverage`: `76%`
+2. Добавил `Makefile` в `services.fleet` аналогичный `Makefile` из `services.authorize`
+
+### Changed
+
+1. В `services.authorize` актуализировал `tests` под новую версию `pytest-asyncio` (Поменял фикстуры на `pytest_asyncio`) и подключение сделал через импорт `DB_URL` (`coverage`: `87%`)
+2. В `services.authorize` в `Makefile` добавил переменные окружения нужные для сбора `DB_URL`

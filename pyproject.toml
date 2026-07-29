@@ -1,15 +1,19 @@
 [project]
 name = "fleethub"
 version = "0.1.0"
-description = "Add your description here"
+description = "FleetHub all dependencies"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "asyncpg>=0.31.0",
     "fastapi>=0.139.0",
     "httpx>=0.28.1",
+    "hypothesis>=6.163.0",
     "jwt>=1.4.0",
     "loguru>=0.7.3",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.15.21",
     "slowapi>=0.1.10",
     "sqlalchemy>=2.0.51",
@@ -32,3 +36,12 @@ lint.select = [
   "PL", # pylint-like checks
 ]
 lint.ignore = ["B008", "PLR0913"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+filterwarnings = [
+  "ignore::pytest.PytestCollectionWarning",
+  "ignore::hypothesis.errors.HypothesisDeprecationWarning"
+]
+

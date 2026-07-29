@@ -1,0 +1,39 @@
+.PHONY: tests test-db clean-db
+
+POSTGRES_CONTAINER = fleet_test_database
+POSTGRES_IMAGE = postgres:15.17
+
+DB_HOST = localhost
+DB_PORT = 5434
+DB_NAME = fleet_test_database
+DB_USER = postgres
+DB_PASSWORD = postgres
+
+
+tests: test-db
+	@echo "Запускаем unit-тесты fleet..."
+	DB_HOST=$(DB_HOST) \
+	DB_PORT=$(DB_PORT) \
+	DB_NAME=$(DB_NAME) \
+	DB_USER=$(DB_USER) \
+	DB_PASSWORD=$(DB_PASSWORD) \
+	PYTHONPATH=. \
+	pytest -v -s --cov=. --cov-report=term-missing ./tests
+
+
+test-db:
+	@echo "Поднимаем тестовую Postgres для fleet..."
+	-docker stop $(POSTGRES_CONTAINER) || true
+	-docker rm $(POSTGRES_CONTAINER) || true
+	docker run -d --name $(POSTGRES_CONTAINER) -p $(DB_PORT):5432 \
+		-e POSTGRES_DB=$(DB_NAME) \
+		-e POSTGRES_USER=$(DB_USER) \
+		-e POSTGRES_PASSWORD=$(DB_PASSWORD) \
+		$(POSTGRES_IMAGE)
+
+	@echo "Ждем пока база стартует..."
+	@sleep 1 && \
+	until docker exec $(POSTGRES_CONTAINER) pg_isready -U $(DB_USER); do \
+		echo "Ждем PostgreSQL..."; \
+		sleep 1; \
+	done

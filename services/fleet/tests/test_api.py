@@ -1,0 +1,94 @@
+import httpx
+import pytest
+import pytest_asyncio
+
+from hypothesis import given, settings
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette import status
+
+from main import app
+from dependencies import async_session_generator, authenticate_user
+from models import Table
+from schemas import server_model_json, UserContext, Server
+
+from .factories import (
+    my_hypothesis_settings,
+    engine,
+    test_async_session_maker,
+    server_factory
+)
+
+# фикстура для авторизации админа
+async def fake_admin_user():
+    return UserContext(id=1, role=UserContext.UserStatuses.admin.value)
+
+
+app.dependency_overrides[authenticate_user] = fake_admin_user
+
+
+@pytest_asyncio.fixture(scope="function")
+async def session():
+    async with engine.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
+
+    async with test_async_session_maker() as session:
+        yield session
+        await session.commit()
+
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def ac(session: AsyncSession):
+    app.dependency_overrides[async_session_generator] = lambda: session
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test/api") as ac:
+        yield ac
+
+    app.dependency_overrides.pop(async_session_generator, None)
+
+
+@pytest.mark.asyncio
+async def test_create_server_get_handler(ac: AsyncClient):
+    response = await ac.get("/create")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == server_model_json
+
+
+@pytest.mark.asyncio
+@given(server=server_factory)
+@settings(**my_hypothesis_settings)
+async def test_create_server_post_handler(ac: AsyncClient, server: Server):
+    async with engine.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
+    response = await ac.post(
+        "/create",
+        json=server.model_dump()
+    )
+    assert response.status_code == status.HTTP_200_OK
+    assert "id" in response.json()
+    server_id: int = response.json()['id']
+    response = await ac.post(
+        "/get-full-info",
+        json={
+            "id": server_id
+        }
+    )
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()['server']['domain'] == server.domain
+
+    response = await ac.get(
+        "/list"
+    )
+    assert response.status_code == status.HTTP_200_OK
+
+    response = await ac.post(
+        "/delete",
+        json={
+            "id": server_id
+        }
+    )
+    assert response.status_code == status.HTTP_200_OK

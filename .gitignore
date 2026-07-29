@@ -7,3 +7,9 @@ __pycache__
 .ruff_cache
 
 *-secrets.yaml
+
+# Pytest
+
+.coverage
+.pytest_cache
+.hypothesis

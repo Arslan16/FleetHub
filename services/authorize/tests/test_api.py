@@ -1,5 +1,7 @@
 import httpx
 import pytest
+import pytest_asyncio
+
 from hypothesis import given, settings
 from httpx import ASGITransport, AsyncClient
 
@@ -13,7 +15,7 @@ from starlette import status
 from .factories import login_factory, my_hypothesis_settings, password_factory, engine, test_async_session_maker
 
 
-@pytest.fixture(scope="function")
+@pytest_asyncio.fixture(scope="function")
 async def session():
     async with engine.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
@@ -26,7 +28,7 @@ async def session():
     await engine.dispose()
 
 
-@pytest.fixture(scope="function")
+@pytest_asyncio.fixture(scope="function")
 async def ac(session: AsyncSession):
     app.dependency_overrides[async_session_generator] = lambda: session
     transport = ASGITransport(app=app)
@@ -39,7 +41,7 @@ async def ac(session: AsyncSession):
 @pytest.mark.asyncio
 @given(login=login_factory, password=password_factory())
 @settings(**my_hypothesis_settings)
-async def test_auth_failed(ac, login, password):
+async def test_auth_failed(ac: AsyncClient, login: str, password: str):
     payload = {"login": login, "password": password}
     login_response = await ac.post("/login", json=payload, cookies=None)
     assert login_response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -63,7 +65,7 @@ async def test_auth_success(ac, session, login, password):
 @pytest.mark.asyncio
 @given(login=login_factory, password=password_factory())
 @settings(**my_hypothesis_settings)
-async def test_register_random(ac, login, password):
+async def test_register_random(ac: AsyncClient, login: str, password: str):
     payload = {"login": login, "password": password}
     check_response = await ac.post("/check", json=payload, cookies=httpx.Cookies({"access_token": "pass"}))
     assert check_response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -72,7 +74,7 @@ async def test_register_random(ac, login, password):
 
 
 @pytest.mark.asyncio
-async def test_register_duplicate(ac):
+async def test_register_duplicate(ac: AsyncClient):
     payload = {"login": "fixed_user", "password": "12345678"}
     resp = await ac.post("/register", json=payload)
     assert resp.status_code == status.HTTP_200_OK
