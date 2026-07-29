@@ -4,7 +4,7 @@ RUN pip install uv
 
 WORKDIR /app
 
-COPY fleet/ ./
+COPY . .
 
 RUN uv sync
 

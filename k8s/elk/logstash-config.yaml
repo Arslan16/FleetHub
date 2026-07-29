@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: logstash-config
+  namespace: fleethub
+
+data:
+
+  logstash.conf: |
+
+    input {
+      tcp {
+        port => 5000
+      }
+    }
+
+    output {
+      elasticsearch {
+        hosts => ["http://elasticsearch:9200"]
+      }
+    }

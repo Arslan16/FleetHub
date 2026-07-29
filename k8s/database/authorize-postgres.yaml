@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: authorize-postgres
+  namespace: fleethub
+
+spec:
+  selector:
+    app: authorize-postgres
+
+  ports:
+    - port: 5432
+      targetPort: 5432
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: authorize-postgres
+  namespace: fleethub
+
+spec:
+  serviceName: authorize-postgres
+
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: authorize-postgres
+
+  template:
+    metadata:
+      labels:
+        app: authorize-postgres
+
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15.17
+
+          ports:
+            - containerPort: 5432
+
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: authorize-config
+                  key: DB_NAME
+
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: authorize-config
+                  key: DB_USER
+
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: authorize-secrets
+                  key: DB_PASSWORD
+
+
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+
+      spec:
+        accessModes:
+          - ReadWriteOnce
+
+        resources:
+          requests:
+            storage: 5Gi

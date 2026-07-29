@@ -53,21 +53,26 @@ services:
     networks:
       - backend
 
-  authorize_app:
+  authorize:
+    image: fleethub/authorize:latest
     build:
-      context: .
-      dockerfile: authorize/Dockerfile
-    container_name: authorize_app
+      context: ./services/authorize
+
+    container_name: authorize
     depends_on:
       - authorize_database
       - logstash
     environment:
-      DATABASE_URL: postgresql+asyncpg://${AUTHORIZE_DB_USER}:${AUTHORIZE_DB_PASSWORD}@authorize_database:5432/${AUTHORIZE_DB_NAME}
-      HOST: ${AUTHORIZE_APP_HOST}
-      PORT: ${AUTHORIZE_APP_PORT}
+      DB_HOST: authorize_database
+      DB_PORT: 5432
+      DB_NAME: ${AUTHORIZE_DB_NAME}
+      DB_USER: ${AUTHORIZE_DB_USER}
+      DB_PASSWORD: ${AUTHORIZE_DB_PASSWORD}
+      APP_HOST: ${AUTHORIZE_APP_HOST}
+      APP_PORT: ${AUTHORIZE_APP_PORT}
       LOGSTASH_HOST: logstash_fleethub
       LOGSTASH_PORT: ${LOGSTASH_PORT}
-      AUTHORIZE_SERVICE_URL: http://authorize_app:${AUTHORIZE_APP_PORT}
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
       JWT_EXP_TIME: ${JWT_EXP_TIME}
       JWT_SECRET: ${JWT_SECRET}
     ports:
@@ -91,37 +96,45 @@ services:
     networks:
       - backend
 
-  fleet_app:
+  fleet:
+    image: fleethub/fleet:latest
     build:
-      context: .
-      dockerfile: fleet/Dockerfile
-    container_name: fleet_app
+      context: ./services/fleet
+      dockerfile: Dockerfile
+    container_name: fleet
     depends_on:
       - fleet_database
       - logstash
     environment:
-      DATABASE_URL: postgresql+asyncpg://${FLEET_DB_USER}:${FLEET_DB_PASSWORD}@fleet_database:5432/${FLEET_DB_NAME}
-      HOST: ${FLEET_APP_HOST}
-      PORT: ${FLEET_APP_PORT}
+      DB_HOST: fleet_database
+      DB_PORT: 5432
+      DB_NAME: ${FLEET_DB_NAME}
+      DB_USER: ${FLEET_DB_USER}
+      DB_PASSWORD: ${FLEET_DB_PASSWORD}
+      APP_HOST: ${FLEET_APP_HOST}
+      APP_PORT: ${FLEET_APP_PORT}
       LOGSTASH_HOST: logstash_fleethub
       LOGSTASH_PORT: ${LOGSTASH_PORT}
-      AUTHORIZE_SERVICE_URL: http://authorize_app:${AUTHORIZE_APP_PORT}
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
     ports:
       - "${FLEET_APP_PORT}:${FLEET_APP_PORT}"
     restart: unless-stopped
     networks:
       - backend
 
-  frontend_app:
+  frontend:
+    image: fleethub/frontend:dev
     build:
-      context: ./frontend
-    container_name: frontend_app
+      context: ./services/frontend
+      dockerfile: Dockerfile.development
+
+    container_name: frontend
     depends_on:
-      - authorize_app
+      - authorize
     ports:
       - "5173:5173"
     volumes:
-      - ./frontend:/app
+      - ./services/frontend:/app
       - /app/node_modules
     environment:
       - CHOKIDAR_USEPOLLING=true

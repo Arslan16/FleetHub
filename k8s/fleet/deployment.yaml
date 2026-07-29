@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: fleet-app
+  namespace: fleethub
+
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: fleet
+
+  template:
+    metadata:
+      labels:
+        app: fleet
+
+    spec:
+      containers:
+      - name: fleet
+        image: fleethub/fleet:latest
+        imagePullPolicy: Never
+
+        envFrom:
+        - configMapRef:
+            name: fleet-config
+
+        - secretRef:
+            name: fleet-secrets

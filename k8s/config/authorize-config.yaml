@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: authorize-config
+  namespace: fleethub
+
+data:
+  DB_HOST: authorize-postgres
+  DB_PORT: "5432"
+  DB_NAME: authorize_database
+  DB_USER: postgres
+
+  APP_HOST: "0.0.0.0"
+  APP_PORT: "8200"
+
+  JWT_EXP_TIME: "1800"
+
+  LOGSTASH_HOST: logstash
+  LOGSTASH_PORT: "5000"

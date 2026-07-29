@@ -1,0 +1,22 @@
+apiVersion: skaffold/v4beta13
+kind: Config
+
+build:
+  artifacts:
+    - image: fleethub/frontend
+      context: services/frontend
+      docker:
+        dockerfile: Dockerfile
+
+    - image: fleethub/authorize
+      context: services/authorize
+
+    - image: fleethub/fleet
+      context: services/fleet
+
+manifests:
+  rawYaml:
+    - k8s/**/*.yaml
+
+deploy:
+  kubectl: {}

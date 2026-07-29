@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: fleet-postgres
+  namespace: fleethub
+
+spec:
+  clusterIP: None
+
+  selector:
+    app: fleet-postgres
+
+  ports:
+    - port: 5432
+      targetPort: 5432
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: fleet-postgres
+  namespace: fleethub
+
+spec:
+  serviceName: fleet-postgres
+
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: fleet-postgres
+
+  template:
+    metadata:
+      labels:
+        app: fleet-postgres
+
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15.17
+
+          ports:
+            - containerPort: 5432
+
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: fleet-config
+                  key: DB_NAME
+
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: fleet-config
+                  key: DB_USER
+
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fleet-secrets
+                  key: DB_PASSWORD
+
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+
+      spec:
+        accessModes:
+          - ReadWriteOnce
+
+        resources:
+          requests:
+            storage: 5Gi

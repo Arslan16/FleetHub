@@ -4,7 +4,7 @@ RUN pip install uv
 
 WORKDIR /app
 
-COPY authorize/ ./
+COPY . .
 
 RUN uv sync
 

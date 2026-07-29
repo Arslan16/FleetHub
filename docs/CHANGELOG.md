@@ -191,3 +191,23 @@
 
 1. В сервисе `frontned` в `src.components.workframe.ServersFrame` заменил список `servers` на `filteredServers` который формируется через функицю `.filter` от `search`
 
+---
+
+## 0.1.2 - 2026-07-29 (15:22)
+
+Внедрил возможность развертки сервисов в `kubernetis`
+
+### Added
+
+1. В `Makefile` добавил таргеты для работы с `kubernetis`
+2. Создал папку `k8s` где описал все манифесты для сервисов для полной развертки в `kubernetis`
+3. В `services.frontend` добавил `nginx.conf`
+
+### Changed
+
+1. Все сервисы перенес в новую папку `services`
+2. В сервисах `fleet_app` и `authorize_app` в `config.py` заменил получение переменной окружения `DB_URL` на получение отдельных её составляющих(`DB_USER`, `DB_PASSWORD` `DB_NAME` `DB_PORT` ) и сбор внутри программы
+3. Переименовал `compose.yml` в `compose.yaml` для соответствия современному стандарту
+4. Соответственно в `compose.yaml` для приложений `fleet_app` и `authorize_app` в `environment` добавил переменные `DB_USER`, `DB_PASSWORD` `DB_NAME` `DB_PORT` вместо `DB_URL`
+5. У всех приложений в `compose.yaml` поменял `context` с `.` на `./services`
+6. В `Makefile` таргетам для работы с `docker` добавил префикс `docker-`

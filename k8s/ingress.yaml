@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: fleethub-ingress
+  namespace: fleethub
+
+spec:
+  ingressClassName: nginx
+
+  rules:
+    - host: fleethub.local
+
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80
+
+          - path: /authorize
+            pathType: Prefix
+
+            backend:
+              service:
+                name: authorize-service
+                port:
+                  number: 8200
+
+
+          - path: /fleet
+            pathType: Prefix
+
+            backend:
+              service:
+                name: fleet-service
+                port:
+                  number: 8100

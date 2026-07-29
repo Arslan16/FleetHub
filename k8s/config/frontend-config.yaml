@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: frontend-config
+  namespace: fleethub
+
+data:
+  VITE_AUTHORIZE_SERVICE_URL: /authorize/api
+  VITE_FLEET_SERVICE_URL: /fleet/api

@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: authorize-app
+  namespace: fleethub
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: authorize
+
+
+  template:
+    metadata:
+      labels:
+        app: authorize
+
+
+    spec:
+      containers:
+      - name: authorize
+        image: fleethub/authorize:latest
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 8200
+
+        envFrom:
+          - configMapRef:
+              name: authorize-config
+
+          - secretRef:
+              name: authorize-secrets
