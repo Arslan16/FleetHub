@@ -16,6 +16,8 @@ build:
 
 manifests:
   rawYaml:
+    - k8s/namespace.yaml
+    - k8s/ingress.yaml
     - k8s/**/*.yaml
 
 deploy:

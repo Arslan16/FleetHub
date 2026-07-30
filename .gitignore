@@ -8,6 +8,8 @@ __pycache__
 
 *-secrets.yaml
 
+uv.lock
+
 # Pytest
 
 .coverage

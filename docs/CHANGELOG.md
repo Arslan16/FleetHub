@@ -241,3 +241,17 @@
 3. В сервисе `agent` в `main.go` описал цикл сбора и отправки метрик на `API_URL`
 4. В сервисе `agent` в `sender.go` сделал функицю по отправке данных о метриках по http 
 5. В сервисе `agent` создал `Makefile` и `Dockerfile`
+
+---
+
+## 0.1.5 - 2026-07-31 (02:15)
+
+### Changed
+
+1. В `.gitignore` добавил файл `uv.lock`
+2. В `skaffold.yaml` в `rawYaml` явно добавил в начало `k8s/namespace.yaml` и `k8s/ingress.yaml`
+3. В `services.frontend` в `README.md` поменял описание `.env.production`
+
+### Deleted
+
+1. Удалил `uv.lock`
