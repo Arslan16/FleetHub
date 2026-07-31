@@ -76,44 +76,56 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
                 }
             </div>
             <div className="mx-10 flex flex-col">
-            {
-                fields.map((field) => (
-                    <div
-                        key={field.name}
-                        className="grid grid-cols-2 py-2 border-b border-gray-100"
-                    >
-                        <span className="font-semibold">
-                            {field.label}
-                        </span>
+                {
+                    fields.map((field) => (
+                        <div
+                            key={field.name}
+                            className="grid grid-cols-2 py-2 border-b border-gray-100"
+                        >
+                            <span className="font-semibold">
+                                {field.label}
+                            </span>
 
-                        {
-                            editing
-                                ? (
-                                    <input
-                                        className="border rounded px-2 py-1 my-1"
-                                        value={temporaryFormData?.[field.name] ?? ""}
-                                       onChange={(e) => {
-                                        setTemporaryFormData(prev => {
-                                            if (!prev) return prev;
+                            {
+                                editing
+                                    ? (
+                                        <input
+                                            className="border rounded px-2 py-1 my-1"
+                                            value={temporaryFormData?.[field.name] ?? ""}
+                                        onChange={(e) => {
+                                            setTemporaryFormData(prev => {
+                                                if (!prev) return prev;
 
-                                            return {
-                                                ...prev,
-                                                [field.name]: e.target.value
-                                            };
-                                        });
-                                    }}
-                                    />
-                                )
-                                : (
-                                    <span className="px-2 py-1 my-1">
-                                        {server?.[field.name] ?? ""}
-                                    </span>
-                                )
-                        }
-                    </div>
-                ))
-            }
-            <span className="text-center font-bold">{ message }</span>
+                                                return {
+                                                    ...prev,
+                                                    [field.name]: e.target.value
+                                                };
+                                            });
+                                        }}
+                                        />
+                                    )
+                                    : (
+                                        <span className="px-2 py-1 my-1">
+                                            {server?.[field.name] ?? ""}
+                                        </span>
+                                    )
+                            }
+                        </div>
+                    ))
+                }
+                <span className="text-center font-bold">{ message }</span>
+                <h2 className="flex justify-center font-bold my-5">
+                    Информация об агенте
+                </h2>
+                <div className="flex gap-4 justify-between items-center">
+                    <input
+                        type="text" readOnly
+                        className="border rounded py-1 w-[120vh]"
+                        placeholder="Авторизационный токен"
+                        onChange={(e) => console.log(e)}
+                    />
+                    <DefaultButton onClick={() => {}}>Сгенерировать авторизационный токен агента</DefaultButton>
+                </div>
             </div>
         </div>
     )

@@ -14,6 +14,9 @@ build:
     - image: fleethub/fleet
       context: services/fleet
 
+    - image: fleethub/agent-gateway
+      context: services/agent-gateway
+
 manifests:
   rawYaml:
     - k8s/namespace.yaml

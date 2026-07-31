@@ -57,12 +57,6 @@ server_model_json: dict = {
             "type": "text",
             "label": "IPv6 адрес",
             "required": False
-        },
-        {
-            "name": "agent_id",
-            "type": "text",
-            "label": "Идентификатор агента",
-            "required": False
         }
     ]
 }

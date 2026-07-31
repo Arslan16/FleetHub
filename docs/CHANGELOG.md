@@ -27,7 +27,7 @@
 1. Структура таблицы `t_servers` (`hostname` -> `domain`, `ipv4_adress` -> `ipv4`, `ipv6_adress` -> `ipv6`, добавил столбец `user_id`)
 
 ---
-
+7
 ## 0.0.3 - 2026-07-13 (23:49)
 
 ### Added
@@ -255,3 +255,18 @@
 ### Deleted
 
 1. Удалил `uv.lock`
+
+---
+
+## 0.1.6 - 2026-07-31 (17:10)
+
+Подготовка сервиса `agent-gateway`. Создана пустая болванка
+
+### Added
+
+1. Добавил каркас сервиса `agent-gateway` в `services` и `yaml` для запуска в `k8s/` (Сейчас запускается пустой FastAPI)
+
+### Changed
+
+1. В сервисе `frontend` в `src.components.workframe.single_server.overview` в `Overview` сделал раздел "Информация об агенте" с кнопкой "Сгенерировать токен агента"
+2. В сервисе `fleet` в `schemas` убрал поле `agent_id` из `server_model_json`

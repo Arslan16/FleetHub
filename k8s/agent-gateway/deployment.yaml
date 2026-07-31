@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: agent-gateway-app
+  namespace: fleethub
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-gateway
+
+
+  template:
+    metadata:
+      labels:
+        app: agent-gateway
+
+
+    spec:
+      containers:
+      - name: agent-gateway
+        image: fleethub/agent-gateway:latest
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 8300
+
+        envFrom:
+          - configMapRef:
+              name: agent-gateway-config
+
+          - secretRef:
+              name: agent-gateway-secrets
