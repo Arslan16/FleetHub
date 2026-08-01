@@ -270,3 +270,38 @@
 
 1. В сервисе `frontend` в `src.components.workframe.single_server.overview` в `Overview` сделал раздел "Информация об агенте" с кнопкой "Сгенерировать токен агента"
 2. В сервисе `fleet` в `schemas` убрал поле `agent_id` из `server_model_json`
+
+---
+
+## 0.1.7 - 2026-08-01 (23:30)
+
+### Added
+
+1. В `k8s/` добавил сервис(папку) `redis` где описал `yaml` для сервиса и деплоя `redis`
+2. В `k8s/` в `ingress.yaml` добавил сервис `agent-gateway`
+3. В сервисе `frontend` в `src.api` добавил `agent-gateway.ts` где описал метод для получения регистрационного токена `sendGenTokenRequest`
+4. В сервисе `frontend` в `src.components.workframe.single_server.overview` для кнопки "Сгенерировать токен агента" создал метод `onGenAgentTokenClick` который получает токен от сервиса `agent-gateway` и записывает в `State` `agentToken`
+5. В сервисе `agent-gateway` сделал `endpoint` `/gen-token` для генерации токена агента и `/register` для регистрации агента по токену
+6. В сервисе `agent-gateway` в `database_utils.agents` создал функции `is_token_exists` и `create_agent` для проверки существования токена и создания записи в бд об агенте соответственно
+7. В сервисе `agent-gateway` создал файл `utils.py` где описал методы `generate_token_redis_key` и `generate_agent_uuid` для генерации ключа редис по id пользователя и сервера и создания `uuid` 
+8. В сервисе `agent-gateway` в `config.py` добавил переменные `REDIS_HOST`, `REDIS_PORT`, `REDIS`
+9. В `Makefile` добавил таргет `k8s-apply` который последователно применяет все `yaml` в `k8s/`
+10. В `skaffold.yaml` добавил `statusCheck: false`
+
+### Changed
+
+1. В `k8s/` в файлах `deployment.yaml` добавил настройку `progressDeadlineSeconds: 600`
+2. В `k8s/` в `ingress.yaml` перенес сервис `frontend` в самый низ файла
+3. В `k8s/elk` в `logstash-config.yaml` сделал конфиг аналогичный из `conf/logstash.conf`
+4. В `k8s/elk` в `kibana.yaml` добавил в `env` переменные `SERVER_BASEPATH`, `SERVER_REWRITEBASEPATH`, `SERVER_PUBLICBASEURL` для возможности открыть `elk` в режиме `k8s`
+5. В сервисах `fleet`, `authorize`, `agent-gateway` в `main.py` в `lifespan` сделал цикл `while` который ожидает через `asyncio.sleep` когда контейнер с бд станет доступен (Для автоматического деплоя через `k8s`)
+
+### Refactored
+
+1. Во всех python сервисах добавил `docstring` в файлах `dependencies.py` и `schemas.py`
+2. Во всех python сервисах поменял `schemas.UserContext.UserStatuses` на `schemas.UserContext.UserRoles`
+3. Во всех сервисах в `database_utils.users` для функции `get_user_ids_by_status` добавил `docstrings`
+4. Во всех сервисах сделал наследование `schemas.UserContext.UserStatuses` от `enum.StrEnum` вместо `Enum`
+5. Прочий рефакторинг для соответствия проверкам `ruff`
+
+---

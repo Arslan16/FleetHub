@@ -27,3 +27,9 @@ spec:
           env:
             - name: ELASTICSEARCH_HOSTS
               value: http://elasticsearch:9200
+            - name: SERVER_BASEPATH
+              value: "/elk"
+            - name: SERVER_REWRITEBASEPATH
+              value: "true"
+            - name: SERVER_PUBLICBASEURL
+              value: "http://fleethub.local/elk"

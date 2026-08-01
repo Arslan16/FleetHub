@@ -1,3 +1,4 @@
+import asyncio
 import uvicorn
 
 from fastapi import FastAPI, Request
@@ -7,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import close_all_sessions
 
 from contextlib import asynccontextmanager
@@ -25,9 +28,21 @@ from logger import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with ASYNC_ENGINE.begin() as conn:
-        await conn.run_sync(Table.metadata.create_all)
+    while True:
+        try:
+            async with ASYNC_ENGINE.begin() as conn:
+                await conn.execute(text("SELECT 1"))
+                await conn.run_sync(Table.metadata.create_all)
+
+            logger.info("Successfully connected to PostgreSQL")
+            break
+
+        except OperationalError as exc:
+            logger.warning(f"PostgreSQL is unavailable: {exc}")
+            await asyncio.sleep(2)
+
     logger.info(f"{PROJECT_NAME} has started!")
+
     yield
 
     await close_all_sessions()

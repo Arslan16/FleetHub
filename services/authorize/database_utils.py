@@ -44,7 +44,7 @@ class UsersManager:
         self,
         login: str,
         password: str,
-        role: str = UserContext.UserStatuses.client.value
+        role: str = UserContext.UserRoles.client.value
     ) -> int | None:
         """
         Создает нового пользователя с введенными данными

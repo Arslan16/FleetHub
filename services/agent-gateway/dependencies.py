@@ -1,19 +1,24 @@
 import httpx
 
 from collections.abc import AsyncGenerator
-from typing import Any
 
+from redis.asyncio import Redis
 from fastapi import Depends, Request, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import FASTAPI_ASYNC_SESSIONMAKER, AUTHORIZE_SERVICE_URL, SUCCESSFUL_CODE
+from config import FASTAPI_ASYNC_SESSIONMAKER, AUTHORIZE_SERVICE_URL, SUCCESSFUL_CODE, REDIS
 from database_utils import UsersManager, AgentManager
 from schemas import UserContext
 from logger import logger
 
 
-async def async_session_generator() -> AsyncGenerator[Any, Any]:
-    "Генератор сессии с базой данных. Одна сессия на 1 запрос"
+async def async_session_generator() -> AsyncGenerator[AsyncSession]:
+    """
+    Генератор сессии с базой данных. Одна сессия на 1 запрос
+
+    Yields:
+        session (AsyncSession): Асинхронная сессия с бд
+    """
     async with FASTAPI_ASYNC_SESSIONMAKER() as session:
         yield session
 
@@ -21,7 +26,18 @@ async def async_session_generator() -> AsyncGenerator[Any, Any]:
 async def get_users_manager(
     session: AsyncSession = Depends(async_session_generator)
 ) -> AsyncGenerator[UsersManager]:
-    """Создает менеджера пользователей на каждый запрос"""
+    """
+    Создает менеджера пользователей на каждый запрос.
+
+    Args:
+        session (AsyncSession): Асинхронная сессия SQLAlchemy.
+
+    Yields:
+        UsersManager: Менеджер пользователей, использующий переданную сессию.
+
+    Raises:
+        Exception: Любая ошибка внутри транзакции приводит к rollback.
+    """
     try:
         yield UsersManager(session)
         await session.commit()   # фиксируем все изменения
@@ -36,6 +52,18 @@ async def authenticate_user(request: Request) -> UserContext:
     """
     Запрашивает у сервиса авторизации проверку JWT и возвращает user_id.
     Используется как зависимость в эндпоинтах сервиса заявок.
+
+    Args:
+        request (Request): Текущий HTTP запрос
+
+    Raises:
+        HTTPException:
+            - 503: если сервис авторизации не доступен
+            - 502: если сервис авторизации вернул некорректный ответ или в нем нет данных
+            - Иные ошибки которые вернул сервис авторизации с дублированием `status_code` и `detail`
+
+    Returns:
+        context (UserContext): Информация о пользователе
     """
     auth_service_url = f"{AUTHORIZE_SERVICE_URL}/api/check"
 
@@ -70,7 +98,15 @@ async def auto_upsert_user(
     request: Request,
     user: UserContext = Depends(authenticate_user),
     users_manager: UsersManager = Depends(get_users_manager)
-):
+) -> None:
+    """
+    UPdate or inSERT пользователя (Создание или обновление существующего)
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        user (UserContext): Информация о пользователе
+        users_manager (UsersManager): Менеджер для управления пользователями
+    """
     try:
         await users_manager.upsert_user(user.id, user.role)
     except Exception as exc:
@@ -87,7 +123,15 @@ async def auto_upsert_user(
 async def get_agent_manager(
     session: AsyncSession = Depends(async_session_generator)
 ) -> AsyncGenerator[AgentManager]:
-    """Создает менеджера серверов на каждый запрос"""
+    """
+    Создает менеджера агентов на каждый запрос
+
+    Args:
+        session (AsyncSession): Асинхронная сессия `sqlalchemy`
+
+    Yields:
+        manager (AgentManager): Менеджер по управлению агентами
+    """
     try:
         yield AgentManager(session)
         await session.commit()   # фиксируем все изменения
@@ -96,3 +140,16 @@ async def get_agent_manager(
         raise
     finally:
         await session.close()
+
+
+def get_redis() -> Redis | None:
+    """
+    Передает экземпляр async Redis для использования как зависимости
+
+    Returns:
+        redis (redis.asyncio.Redis | None): Экземпляр redis или `None` в случае ошибки
+    """
+    try:
+        return REDIS
+    except Exception as exc:
+        logger.exception(exc)

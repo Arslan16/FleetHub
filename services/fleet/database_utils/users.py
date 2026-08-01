@@ -34,8 +34,17 @@ class UsersManager:
 
     async def get_user_ids_by_status(
         self,
-        role: UserContext.UserStatuses
+        role: UserContext.UserRoles
     ) -> list[str]:
+        """
+        Возвращает список идентификаторов пользователей по их статусу
+
+        Args:
+            role (UserContext.UserRoles): Роль пользователя
+
+        Returns:
+            user_ids (list[int]): Список идентификаторов пользователя. Возвращает пустой список в случае ошибки
+        """
         try:
             stmt: Select = select(
                 UsersTable.id

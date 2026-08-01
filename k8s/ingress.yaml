@@ -13,14 +13,13 @@ spec:
 
       http:
         paths:
-          - path: /
+          - path: /elk
             pathType: Prefix
-
             backend:
               service:
-                name: frontend-service
+                name: kibana
                 port:
-                  number: 80
+                  number: 5601
 
           - path: /authorize
             pathType: Prefix
@@ -31,7 +30,6 @@ spec:
                 port:
                   number: 8200
 
-
           - path: /fleet
             pathType: Prefix
 
@@ -40,3 +38,21 @@ spec:
                 name: fleet-service
                 port:
                   number: 8100
+
+          - path: /agent-gateway
+            pathType: Prefix
+
+            backend:
+              service:
+                name: agent-gateway-service
+                port:
+                  number: 8300
+
+          - path: /
+            pathType: Prefix
+
+            backend:
+              service:
+                name: frontend-service
+                port:
+                  number: 80

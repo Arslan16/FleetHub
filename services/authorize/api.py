@@ -93,7 +93,7 @@ async def register_post_handler(
         token = create_access_token(
             {
                 "id": user_id,
-                "role": UserContext.UserStatuses.client.value,
+                "role": UserContext.UserRoles.client.value,
                 "login": data.login
             },
             timedelta(minutes=JWT_EXP_TIME)
@@ -110,7 +110,7 @@ async def register_post_handler(
             "Создан новый пользователь!",
             data={
                 "login": data.login,
-                "role": UserContext.UserStatuses.client.value,
+                "role": UserContext.UserRoles.client.value,
                 "user_id": user_id
             }
         )

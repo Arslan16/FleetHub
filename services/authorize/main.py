@@ -1,3 +1,4 @@
+import asyncio
 import uvicorn
 
 from contextlib import asynccontextmanager
@@ -10,37 +11,40 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.errors import RateLimitExceeded
 
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import close_all_sessions
 
 from api import api_rt
 from config import (
     ASYNC_ENGINE,
-    FASTAPI_ASYNC_SESSIONMAKER,
     HOST,
     PORT,
     PROJECT_NAME,
     limiter
 )
-from database_utils import UsersManager
 from models import Table
-from schemas import UserContext
 from logger import logger
+
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """
-    Запускается при старте FastAPI.
-    Создает таблицы в бд и закрывает соединение с ней когда приложение завершает работу
-    """
-    async with ASYNC_ENGINE.begin() as conn:
-        await conn.run_sync(Table.metadata.create_all)
+    while True:
+        try:
+            async with ASYNC_ENGINE.begin() as conn:
+                await conn.execute(text("SELECT 1"))
+                await conn.run_sync(Table.metadata.create_all)
 
-    async with FASTAPI_ASYNC_SESSIONMAKER() as session:
-        manager = UsersManager(session)
-        if not await manager.is_user_exists("admin"):
-            await manager.create_user("admin", "admin", UserContext.UserStatuses.admin.value)
-            await session.commit()
+            logger.info("Successfully connected to PostgreSQL")
+            break
+
+        except OperationalError as exc:
+            logger.warning(f"PostgreSQL is unavailable: {exc}")
+            await asyncio.sleep(2)
+
+    logger.info(f"{PROJECT_NAME} has started!")
+
     yield
 
     await close_all_sessions()

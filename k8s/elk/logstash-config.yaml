@@ -12,11 +12,21 @@ data:
     input {
       tcp {
         port => 5000
+        codec => json_lines
       }
+    }
+
+    filter {
+      mutate {
+        remove_field => ["@version"]
+      }
+
     }
 
     output {
       elasticsearch {
         hosts => ["http://elasticsearch:9200"]
+        index => "fleethub-%{+YYYY.MM.dd}"
       }
+      stdout { codec => rubydebug }
     }

@@ -2,7 +2,7 @@ import uuid
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, String, DateTime, UUID as SQLAlchemyUUID
+from sqlalchemy import BigInteger, String, DateTime, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.ext.asyncio import AsyncAttrs
 
@@ -16,7 +16,7 @@ class AgentTable(Table):
     __tablename__: str = "t_agents"
 
     id: Mapped[int] = mapped_column(BigInteger, autoincrement=True, primary_key=True)
-    uuid: Mapped[uuid.UUID] = mapped_column(SQLAlchemyUUID(as_uuid=True), unique=True)
+    uuid: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), unique=True)
     server_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 

@@ -7,6 +7,7 @@ import type { Field } from "../../../../types/field";
 import type { Server } from "../../../../types/server";
 import { useServer } from "../../../../context/ServerContex";
 import { getCreateServerFileds, updateServerInfo } from "../../../../api/server";
+import { sendGenTokenRequest } from "../../../../api/agent-gateway";
 
 
 interface ServerHeaderProps {
@@ -19,6 +20,7 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     const [temporaryFormData, setTemporaryFormData] = useState<Server | null>(null);
     const { server, setServer } = useServer();
     const [ message, setMessage ] = useState<string>("");
+    const [ agentToken, setAgentToken ] = useState<string>("");
 
     const {
         data: fields = []
@@ -45,6 +47,13 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
             setTimeout(() => {
                 setMessage("");
             }, 3000);
+        }
+    }
+
+    async function onGenAgentTokenClick() {
+        if (server != null ) {
+            const token = await sendGenTokenRequest(server.id)
+            setAgentToken(token);
         }
     }
 
@@ -119,12 +128,13 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
                 </h2>
                 <div className="flex gap-4 justify-between items-center">
                     <input
+                        value={ agentToken }
                         type="text" readOnly
                         className="border rounded py-1 w-[120vh]"
                         placeholder="Авторизационный токен"
                         onChange={(e) => console.log(e)}
                     />
-                    <DefaultButton onClick={() => {}}>Сгенерировать авторизационный токен агента</DefaultButton>
+                    <DefaultButton onClick={ onGenAgentTokenClick }>Сгенерировать авторизационный токен агента</DefaultButton>
                 </div>
             </div>
         </div>

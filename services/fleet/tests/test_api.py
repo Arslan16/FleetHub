@@ -1,4 +1,3 @@
-import httpx
 import pytest
 import pytest_asyncio
 
@@ -21,7 +20,7 @@ from .factories import (
 
 # фикстура для авторизации админа
 async def fake_admin_user():
-    return UserContext(id=1, role=UserContext.UserStatuses.admin.value)
+    return UserContext(id=1, role=UserContext.UserRoles.admin.value)
 
 
 app.dependency_overrides[authenticate_user] = fake_admin_user

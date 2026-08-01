@@ -1,6 +1,7 @@
 import os
 import json
 
+from redis.asyncio import Redis
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import (
@@ -65,3 +66,12 @@ AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
 
 SUCCESSFUL_CODE: int = 200
 "Код успешного ответа по HTTP"
+
+REDIS_HOST: str = os.getenv("REDIS_HOST")
+"Наименование хоста редиса"
+
+REDIS_PORT: int = int(os.getenv("REDIS_PORT", "6379"))
+"Порт на котором находится редис"
+
+REDIS: Redis = Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
+"Экземпляр подключения к redis"

@@ -233,7 +233,7 @@ class ServersManager:
         domain: str | None = None,
         ipv4: str | None = None,
         ipv6: str | None = None,
-        agent_id: str | None = None,
+        agent_id: str | None = None
     ):
         """
         Обновляет данные о сервере

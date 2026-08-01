@@ -2,7 +2,6 @@ import jwt
 import jwt.exceptions
 
 from collections.abc import AsyncGenerator
-from typing import Any
 
 from fastapi import Request, Depends
 from fastapi.exceptions import HTTPException
@@ -16,9 +15,23 @@ from logger import logger
 from utils import decode_access_token
 
 
-def get_current_user(request: Request) -> UserContext | HTTPException:
+def get_current_user(request: Request) -> UserContext:
     """
-    Получает id текущего пользователя из JWT токена в cookie
+    Получает и проверяет JWT токен из cookie текущего запроса.
+    Используется как зависимость для получения информации о текущем пользователе
+    внутри сервисов, работающих с авторизованными пользователями.
+
+    Args:
+        request (Request): Текущий HTTP запрос, содержащий JWT токен в cookie `access_token`.
+
+    Raises:
+        HTTPException:
+            - 400: если JWT токен отсутствует в cookies.
+            - 401: если JWT токен недействителен, поврежден или содержит неполные данные.
+
+    Returns:
+        context (UserContext): Информация о текущем пользователе,
+        полученная из payload JWT токена.
     """
     token = request.cookies.get("access_token")
     if not token:
@@ -59,8 +72,13 @@ def get_current_user(request: Request) -> UserContext | HTTPException:
         ) from exc
 
 
-async def async_session_generator() -> AsyncGenerator[Any, Any]:
-    "Генератор сессии с базой данных. Одна сессия на 1 запрос"
+async def async_session_generator() -> AsyncGenerator[AsyncSession]:
+    """
+    Генератор сессии с базой данных. Одна сессия на 1 запрос
+
+    Yields:
+        session (AsyncSession): Асинхронная сессия с бд
+    """
     async with FASTAPI_ASYNC_SESSIONMAKER() as session:
         yield session
 
@@ -68,9 +86,20 @@ async def async_session_generator() -> AsyncGenerator[Any, Any]:
 async def get_users_manager(
     session: AsyncSession = Depends(async_session_generator)
 ) -> AsyncGenerator[UsersManager]:
-    manager = UsersManager(session)
+    """
+    Создает менеджера пользователей на каждый запрос.
+
+    Args:
+        session (AsyncSession): Асинхронная сессия SQLAlchemy.
+
+    Yields:
+        UsersManager: Менеджер пользователей, использующий переданную сессию.
+
+    Raises:
+        Exception: Любая ошибка внутри транзакции приводит к rollback.
+    """
     try:
-        yield manager
+        yield UsersManager(session)
         await session.commit()   # фиксируем все изменения
     except Exception:
         await session.rollback() # откатываем при ошибке
