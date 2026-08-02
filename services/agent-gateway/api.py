@@ -6,7 +6,6 @@ from starlette import status
 
 from database_utils import AgentManager
 from dependencies import (
-    auto_upsert_user,
     authenticate_user,
     get_redis,
     get_agent_manager
@@ -21,7 +20,7 @@ from logger import logger
 from utils import generate_token_redis_key, generate_agent_uuid
 
 
-api_rt: APIRouter = APIRouter(prefix="/api", dependencies=[Depends(auto_upsert_user)])
+api_rt: APIRouter = APIRouter(prefix="/api")
 "Роутер отвечающий за API сервиса агентов. CRUD операции + регистрацию"
 
 
@@ -97,7 +96,6 @@ async def generate_token_get_handler(
 async def register_agent_post_handler(
     request: Request,
     data: RegisterAgent,
-    user: UserContext = Depends(authenticate_user),
     redis: Redis = Depends(get_redis),
     manager: AgentManager = Depends(get_agent_manager)
 ) -> JSONResponse:
@@ -123,32 +121,41 @@ async def register_agent_post_handler(
             Коды:
                 - 200: `OK` агент зарегестрирован
                 - 401: Данные о пользователе и сервере не обнаружены. У токена истек срок действия
+                - 409: Агент с такими данными уже существует
+                - 500: Ошибка которая возникла при попытке создать запись в бд об агенте
     """
     log_data: dict = {
-        "request": logger.get_request_info(request),
-        "user_id": user.id
+        "request": logger.get_request_info(request)
     }
     raw_server_data: bytes | str | None = await redis.get(data.token)
     if isinstance(raw_server_data, str):
         try:
             server_data: ServerUserInfo = ServerUserInfo.model_validate_json(raw_server_data)
-            agent_id: int | None = await manager.create_agent(
-                token=data.token,
-                user_id=server_data.user_id,
-                server_id=server_data.server_id
-            )
-            if agent_id is not None:
-                logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
-                await redis.delete(data.token)
-                await redis.delete(generate_token_redis_key(server_data.user_id, server_data.server_id))
+            if not await manager.is_agent_exists(server_data.server_id, data.token):
+                agent_id: int | None = await manager.create_agent(data.token, server_data.server_id)
+                if agent_id is not None:
+                    logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
+                    await redis.delete(data.token)
+                    await redis.delete(generate_token_redis_key(server_data.user_id, server_data.server_id))
+                    return JSONResponse({"ok": True}, status_code=status.HTTP_200_OK)
+                else:
+                    logger.error("Агента зарегистрировать не удалось!", log_data)
+                    return JSONResponse(
+                        {
+                            "ok": False,
+                            "error": "Enternal server error"
+                        },
+                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+                    )
+            else:
+                logger.error("Агент уже существует!", log_data)
                 return JSONResponse(
                     {
-                        "ok": True
+                        "ok": False,
+                        "error": "Agent already exists"
                     },
-                    status_code=status.HTTP_200_OK
+                    status_code=status.HTTP_409_CONFLICT
                 )
-            else:
-                logger.error("Агента зарегистрировать не удалось!", log_data)
         except ValidationError as exc:
             logger.exception(exc)
 

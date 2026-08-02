@@ -17,6 +17,12 @@ class CustomLogger:
 
         self._logger = _logger
         self._logger.remove()
+        self._logger.level(
+            "EXCEPTION",
+            no=45,
+            color="<red>",
+            icon="💥"
+        )
         self._base = self._logger.bind(service=self.service_name)
 
         # Добавляем кастомный sink
@@ -55,7 +61,7 @@ class CustomLogger:
             location=f"{file}:{line} {func}",
         ).info(msg)
 
-    def error(self, err: str, data: dict | str =None):
+    def error(self, err: str, data: dict | None = None):
         data = data or {}
         file, line, func = self._get_call_info()
         self._base.bind(
@@ -63,15 +69,28 @@ class CustomLogger:
             location=f"{file}:{line} {func}"
         ).error(err)
 
-    def exception(self, err: Exception, data: dict | str =None):
+    def exception(self, exc: Exception, data: dict | None = None):
         data = data or {}
+
+        exc_type = type(exc)
+
+        data["type"] = exc_type.__name__
+        data["class"] = exc_type.__qualname__
+        data["module"] = exc_type.__module__
+        data["cause"] = str(exc.__cause__) if exc.__cause__ else None
+        data["context"] = str(exc.__context__) if exc.__context__ else None
+
+        if hasattr(exc, "orig"):
+            data["original_error"] = str(exc.orig)
+
         file, line, func = self._get_call_info()
-        # Если передан Exception, можно включить type + str
-        message = f"{type(err).__name__}: {err}"
+
+        message = f"{exc_type.__name__}: {exc}"
+
         self._base.bind(
             payload=data,
             location=f"{file}:{line} {func}"
-        ).exception(message)
+        ).log("EXCEPTION", message)
 
     @staticmethod
     def get_request_info(request: Request) -> dict:

@@ -281,7 +281,7 @@
 2. В `k8s/` в `ingress.yaml` добавил сервис `agent-gateway`
 3. В сервисе `frontend` в `src.api` добавил `agent-gateway.ts` где описал метод для получения регистрационного токена `sendGenTokenRequest`
 4. В сервисе `frontend` в `src.components.workframe.single_server.overview` для кнопки "Сгенерировать токен агента" создал метод `onGenAgentTokenClick` который получает токен от сервиса `agent-gateway` и записывает в `State` `agentToken`
-5. В сервисе `agent-gateway` сделал `endpoint` `/gen-token` для генерации токена агента и `/register` для регистрации агента по токену
+5. В сервисе `agent-gateway` сделал эндпоинт `/gen-token` для генерации токена агента и `/register` для регистрации агента по токену
 6. В сервисе `agent-gateway` в `database_utils.agents` создал функции `is_token_exists` и `create_agent` для проверки существования токена и создания записи в бд об агенте соответственно
 7. В сервисе `agent-gateway` создал файл `utils.py` где описал методы `generate_token_redis_key` и `generate_agent_uuid` для генерации ключа редис по id пользователя и сервера и создания `uuid` 
 8. В сервисе `agent-gateway` в `config.py` добавил переменные `REDIS_HOST`, `REDIS_PORT`, `REDIS`
@@ -305,3 +305,22 @@
 5. Прочий рефакторинг для соответствия проверкам `ruff`
 
 ---
+
+## 0.1.8 - 2026-08-03 (00:12)
+
+Завершен механизм регистрации агента
+
+## Added
+
+1. В сервисе `agent` реализовал механизм регистрации и создания `config.yaml` через команду `./fleethub-agent init <token>`
+2. В сервисе `agent` реализовал работу с `config.yaml` для хранения url api и token в файле `yaml_config.yaml`
+3. В сервисе `agent` в функции `main` сделал `switch case` для регистрации и основного цикла работы
+
+## Changed
+
+1. В сервисе `agent-gateway` в эндпоинте `/register` реализовал проверку наличия агента перед созданием нового
+2. В сервисе `agent-gateway` убрал общую зависмость `authenticate_user`, оставил её только для эндпоинта `/gen-token`
+3. В сервисе `agent-gateway` в `database_utils.agents` добавил метод `is_agent_exists`
+3. Во всех python сервисах в `logger.py` в `exception` добавил уровень `EXCEPTION`
+4. Во всех python сервисах в `logger.py` значительно расширено логирование исключений — теперь сохраняются тип, модуль, причина, контекст и исходная ошибка.
+5. В сервисе `agent` полностью переписан `Makefile` для работы с исключительно `docker`

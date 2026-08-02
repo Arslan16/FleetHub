@@ -37,8 +37,7 @@ class AgentManager:
     async def create_agent(
         self,
         token: str,
-        server_id: int,
-        user_id: int,
+        server_id: int
     ) -> int | None:
         """
         Создает запись об агенте в базе данных
@@ -51,13 +50,41 @@ class AgentManager:
         try:
             incoming_agent: AgentTable = AgentTable(
                 uuid=token,
-                server_id=server_id,
-                user_id=user_id
+                server_id=server_id
             )
             self.session.add(incoming_agent)
             await self.session.commit()
             await self.session.refresh(incoming_agent)
             return incoming_agent.id
         except Exception as exc:
+            await self.session.rollback()
             logger.exception(exc)
             return None
+
+    async def is_agent_exists(
+        self,
+        server_id: int,
+        token: str
+    ) -> bool:
+        """
+        Проверяет наличие агента в базе данных
+
+        Args:
+            server_id (int): Идентификатор сервера
+            token (str): Авторизационный токен агента
+
+        Returns:
+            result (bool): Результат проверки. В случае Ошибки возвращает `True` для предотвращения регистраций
+        """
+        try:
+            stmt: Select = select(
+                exists(
+                    AgentTable.id
+                ).where(
+                    (AgentTable.server_id == server_id) | (AgentTable.uuid == token)
+                )
+            )
+            return await self.session.scalar(stmt)
+        except Exception as exc:
+            logger.exception(exc)
+            return True

@@ -1,20 +1,19 @@
-FROM golang:1.24.0 AS builder
+FROM golang:1.24-alpine AS builder
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
-
 RUN go mod download
 
 COPY . .
 
-RUN go build -o agent .
+RUN go build -o fleethub-agent
 
 
-FROM debian:bookworm-slim
+FROM alpine:latest
 
 WORKDIR /app
 
-COPY --from=builder /app/agent .
+COPY --from=builder /app/fleethub-agent .
 
-CMD ["./agent"]
+CMD ["sleep", "infinity"]
