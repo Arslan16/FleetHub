@@ -1,8 +1,12 @@
-.PHONY: tree ruff-check ruff-fix docker-start docker-start-daemon docker-stop\
-docker-restart k8s-start-dev k8s-pods k8s-logs k8s-delete-pod k8s-delete-deployment k8s-full-clear
+.PHONY: tree count ruff-check ruff-fix docker-start docker-start-daemon docker-stop\
+docker-restart k8s-apply k8s-start-dev k8s-pods k8s-logs k8s-delete-pod \
+k8s-delete-deployment k8s-full-clear test
 
 tree:
 	tree -I .git -I .venv -I node_modules
+
+count:
+	cloc . --include-ext=py,ts,go,yaml --exclude-dir=.venv,.env,__pycache__,.git,node_modules
 
 ruff-check:
 	uv run ruff check
