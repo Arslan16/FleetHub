@@ -3,7 +3,7 @@ docker-restart k8s-apply k8s-start-dev k8s-pods k8s-logs k8s-delete-pod \
 k8s-delete-deployment k8s-full-clear test
 
 tree:
-	tree -I .git -I .venv -I node_modules
+	tree -I .git -I .venv -I node_modules -I __pycache__
 
 count:
 	cloc . --include-ext=py,ts,tsx,go,yaml --exclude-dir=.venv,.env,__pycache__,.git,node_modules
