@@ -1,3 +1,10 @@
+"""
+Модуль описания Pydantic моделей используемых в API
+
+Доступные модели:
+    - UserContext
+    - LoginDataModel
+"""
 from enum import StrEnum
 from typing import Annotated
 
@@ -44,3 +51,9 @@ class LoginDataModel(BaseModel):
 
     password: Annotated[str, StringConstraints(min_length=5)]
     """Пароль пользователя. Минимум 5 символов"""
+
+
+__all__: list[str] = [
+    "UserContext",
+    "LoginDataModel"
+]

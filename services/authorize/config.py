@@ -1,3 +1,22 @@
+"""
+Модуль конфигурации сервиса Authorize.
+
+Содержит централизованные настройки приложения, загружаемые из переменных
+окружения, а также инициализацию основных инфраструктурных компонентов.
+
+Модуль отвечает за:
+- настройку подключения к PostgreSQL через SQLAlchemy Async Engine;
+- создание фабрики асинхронных сессий базы данных для FastAPI;
+- настройку параметров запуска FastAPI приложения;
+- инициализацию ограничения частоты запросов через SlowAPI;
+- настройку подключения к Redis;
+- конфигурацию взаимодействия с внешними сервисами;
+- настройку отправки логов в Logstash.
+
+Конфигурация сервиса выполняется через переменные окружения, что позволяет
+использовать единый код приложения в различных окружениях:
+локальная разработка, Docker Compose и Kubernetes.
+"""
 import json
 import os
 
@@ -66,3 +85,20 @@ LOGSTASH_HOST: str = os.getenv("LOGSTASH_HOST")
 
 LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
 "Пор на котором котором запущен logstash для отправки логов"
+
+
+__all__: list[str] = [
+    "CURRENT_DIR",
+    "PROJECT_NAME",
+    "DATABASE_URL",
+    "ASYNC_ENGINE",
+    "FASTAPI_ASYNC_SESSIONMAKER",
+    "JWT_SECRET",
+    "JWT_EXP_TIME",
+    "HOST",
+    "PORT",
+    "limiter",
+    "RATE_LIMIT",
+    "LOGSTASH_HOST",
+    "LOGSTASH_PORT"
+]

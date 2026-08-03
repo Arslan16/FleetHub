@@ -1,11 +1,19 @@
+"""
+Модуль зависимостей FastAPI сервиса
+
+Содержит общие зависимости для API:
+    - работа с асинхронной сессией базы данных;
+    - получение менеджеров пользователей и серверов;
+    - аутентификация и синхронизация данных пользователя через сервис авторизации;
+"""
 import httpx
 
 from collections.abc import AsyncGenerator
 
-from fastapi import Depends, Request, HTTPException
+from fastapi import Depends, Request, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import FASTAPI_ASYNC_SESSIONMAKER, AUTHORIZE_SERVICE_URL, SUCCESSFUL_CODE
+from config import FASTAPI_ASYNC_SESSIONMAKER, AUTHORIZE_SERVICE_URL
 from database_utils import UsersManager, ServersManager
 from schemas import UserContext
 from logger import logger
@@ -49,7 +57,7 @@ async def get_users_manager(
 
 async def authenticate_user(request: Request) -> UserContext:
     """
-    Запрашивает у сервиса авторизации проверку JWT и возвращает user_id.
+    Запрашивает у сервиса авторизации проверку JWT и возвращает данные о пользователе.
     Используется как зависимость в эндпоинтах сервиса заявок.
 
     Args:
@@ -70,19 +78,28 @@ async def authenticate_user(request: Request) -> UserContext:
         try:
             resp = await client.post(auth_service_url, cookies=request.cookies)
         except httpx.RequestError as exc:
-            raise HTTPException(status_code=503, detail="Authorization service unavailable") from exc
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authorization service unavailable"
+            ) from exc
 
-    if resp.status_code == SUCCESSFUL_CODE:
+    if resp.status_code == status.HTTP_200_OK:
         try:
             data = resp.json()
         except ValueError as exc:
-            raise HTTPException(status_code=502, detail="Invalid response from auth service") from exc
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Invalid response from auth service"
+            ) from exc
 
         if data.get("ok", False) is True:
             if "id" in data and "role" in data:
                 return UserContext(id=data['id'], role=data['role'])
         else:
-            raise HTTPException(status_code=502, detail="Malformed response from auth service")
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Malformed response from auth service"
+            )
 
     try:
         error_data = resp.json()
@@ -139,3 +156,12 @@ async def get_servers_manager(
         raise
     finally:
         await session.close()
+
+
+__all__: list[str] = [
+    "async_session_generator",
+    "get_users_manager",
+    "authenticate_user",
+    "auto_upsert_user",
+    "get_servers_manager"
+]

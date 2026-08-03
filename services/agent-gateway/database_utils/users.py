@@ -1,3 +1,12 @@
+"""
+Модуль управления данными пользователей сервиса.
+
+Содержит менеджер для работы с ORM-моделью UsersTable:
+- создание и обновление пользователей;
+- получение идентификаторов пользователей по роли.
+
+Использует асинхронную работу с PostgreSQL через SQLAlchemy AsyncSession.
+"""
 from sqlalchemy import select
 from sqlalchemy.sql import Select
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -1,3 +1,12 @@
+"""
+Модуль описания Pydantic моделей используемых в API
+
+Доступные модели:
+    - UserContext
+    - ServerId
+    - ServerUserInfo
+    - RegisterAgent
+"""
 from enum import StrEnum
 
 from pydantic import BaseModel
@@ -63,3 +72,11 @@ class RegisterAgent(BaseModel):
 
     token: str
     """Одноразовый регистрационный токен агента."""
+
+
+__all__: list[str] = [
+    "UserContext",
+    "ServerId",
+    "ServerUserInfo",
+    "RegisterAgent"
+]

@@ -1,3 +1,14 @@
+"""
+Модуль управления данными пользователей сервиса Authorize.
+
+Содержит менеджер для работы с ORM-моделью UsersTable:
+- проверка существования пользователей;
+- создание учетных записей;
+- проверка корректности пароля;
+- получение пользователей по логину.
+
+Использует асинхронную работу с PostgreSQL через SQLAlchemy AsyncSession.
+"""
 import hashlib
 
 from sqlalchemy import insert, select, exists
@@ -123,3 +134,8 @@ class UsersManager:
         except Exception as exc:
             logger.exception(exc, {"login": login})
             return None
+
+
+__all__: list[str] = [
+    "UsersManager"
+]

@@ -1,6 +1,23 @@
+"""
+Точка входа FastAPI сервиса.
+
+Содержит создание и настройку приложения, управление жизненным циклом,
+подключение middleware и API маршрутов.
+
+При запуске выполняется:
+    - проверка подключения к PostgreSQL;
+    - создание таблиц базы данных;
+    - настройка middleware;
+    - подключение API маршрутов.
+
+При завершении выполняется:
+    - закрытие активных сессий базы данных;
+    - освобождение подключения SQLAlchemy.
+"""
 import asyncio
 import uvicorn
 
+from asyncpg import CannotConnectNowError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,20 +45,30 @@ from logger import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """
+    Управляет жизненным циклом FastAPI приложения.
+
+    При запуске ожидает доступность PostgreSQL и создает структуру таблиц.
+    При завершении освобождает ресурсы базы данных.
+
+    Args:
+        app (FastAPI):
+            Экземпляр запущенного приложения.
+    """
     while True:
         try:
             async with ASYNC_ENGINE.begin() as conn:
                 await conn.execute(text("SELECT 1"))
                 await conn.run_sync(Table.metadata.create_all)
 
-            logger.info("Successfully connected to PostgreSQL")
+            logger.info("Подключение к базе данных успешно!")
             break
 
-        except OperationalError as exc:
-            logger.warning(f"PostgreSQL is unavailable: {exc}")
+        except (OperationalError, OSError, CannotConnectNowError) as exc:
+            logger.error(f"Не удалось подключиться к базе данных: {exc}")
             await asyncio.sleep(2)
 
-    logger.info(f"{PROJECT_NAME} has started!")
+    logger.info(f"{PROJECT_NAME} запущено!")
 
     yield
 
@@ -51,12 +78,9 @@ async def lifespan(app: FastAPI):
 
 app: FastAPI = FastAPI(
     lifespan=lifespan,
-    root_path=f"/{PROJECT_NAME}",
-    openapi_url=None,
-    docs_url=None,
-    redoc_url=None,
-    swagger_ui_oauth2_redirect_url=None
+    root_path=f"/{PROJECT_NAME}"
 )
+"Главное приложений FastAPI"
 
 app.add_middleware(
     CORSMiddleware,
@@ -68,8 +92,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.exception_handler(Exception)
 async def exception_handler(request: Request, exc: Exception):
+    """
+    Глобальный обработчик необработанных исключений FastAPI.
+
+    Перехватывает ошибки, которые не были обработаны внутри приложения,
+    записывает информацию об исключении и HTTP-запросе в систему логирования,
+    после чего возвращает стандартный ответ с кодом 500.
+
+    Args:
+        request (Request):
+            Текущий HTTP запрос, вызвавший исключение.
+
+        exc (Exception):
+            Объект необработанного исключения.
+
+    Returns:
+        JSONResponse:
+            Ответ с HTTP статусом 500 и сообщением
+            об ошибке сервера.
+    """
     logger.exception(exc, logger.get_request_info(request))
     return JSONResponse(
         status_code=500,

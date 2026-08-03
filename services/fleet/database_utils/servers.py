@@ -1,3 +1,15 @@
+"""
+Модуль управления данными серверов сервиса Fleet.
+
+Содержит менеджер для работы с ORM-моделью ServerTable:
+- создание записей серверов;
+- проверка существования серверов;
+- получение информации о серверах пользователя;
+- обновление и удаление серверов;
+- проверка принадлежности сервера пользователю.
+
+Использует асинхронную работу с PostgreSQL через SQLAlchemy AsyncSession.
+"""
 from sqlalchemy import Delete, Select, Update, delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -297,3 +309,8 @@ class ServersManager:
                 exc
             )
             return False
+
+
+__all__: list[str] = [
+    "ServersManager"
+]

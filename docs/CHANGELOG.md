@@ -351,6 +351,8 @@
 
 1. Удалены папки `k8s/databases` и `k8s/config`
 
+---
+
 ## 0.1.10 - 2026-08-03 (22:08)
 
 ### Added
@@ -359,10 +361,28 @@
 
 ### Changed
 
-1. Актуализировал `compose.yaml`, добавил туда сервисы `redis`, `rmq`, `agent-gateway`, `agent-gateway_postgres`
+1. Актуализировал `compose.yaml`, добавил туда сервисы `redis`, `rmq`, `agent-gateway`, `agent-gateway-postgres`
 2. В `compose.yaml` переименовал все сервисы баз данных из X_database в `X-postgres` где `X` имя сервиса  для соответствия названиям контейнеров из `k8s/`
 
 ### Deleted
 
 1. Удалил `docs/GoHelp.md`
 2. Удалил `docs/ReactHelp.md`
+
+---
+
+## 0.1.11 - 2026-08-04 (00:22)
+
+### Changed
+
+1. Во всех python сервисах в `main.py` в `lifespan` добавил в `except` исключения `OSError` и `asyncpg.CannotConnectNowError` тк они тоже появляются при неудачной попытке подключения к бд
+
+### Refactored
+
+1. Во всех python сервисах добавил `docstrings` для всего - модули, отдельные функции, классы, модели
+2. Во всех python сервисах для каждого файла кроме `main.py` добавил список импортируемых объектов (`__all__: list[str]`)
+3. Во всех python сервисах заменил захардкоженые коды ошибок на аналогичные из `fastapi.status`
+
+### Deleted
+
+1. Во всех python сервисах из `config.py` удалил переменную `SUCCESSFUL_CODE` из-за неиспользуемости

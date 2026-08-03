@@ -1,9 +1,17 @@
+"""
+Модуль зависимостей FastAPI сервиса
+
+Содержит общие зависимости для API:
+    - Проверка `jwt` токена из `cookie` запроса;
+    - работа с асинхронной сессией базы данных;
+    - получение менеджеров пользователей;
+"""
 import jwt
 import jwt.exceptions
 
 from collections.abc import AsyncGenerator
 
-from fastapi import Request, Depends
+from fastapi import Request, Depends, status
 from fastapi.exceptions import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,7 +45,7 @@ def get_current_user(request: Request) -> UserContext:
     if not token:
         logger.error("Авторизационный токен не обнаружен!", data=logger.get_request_info(request))
         raise HTTPException(
-            status_code=400,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Missing token"
         )
 
@@ -51,7 +59,7 @@ def get_current_user(request: Request) -> UserContext:
         or user_role is None\
         or user_login is None:
             raise HTTPException(
-                status_code=401,
+                status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token"
             )
         logger.info(
@@ -67,7 +75,7 @@ def get_current_user(request: Request) -> UserContext:
     except jwt.exceptions.JWTException as exc:
         logger.exception(exc, logger.get_request_info(request))
         raise HTTPException(
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token"
         ) from exc
 
@@ -106,3 +114,10 @@ async def get_users_manager(
         raise
     finally:
         await session.close()
+
+
+__all__: list[str] = [
+    "get_current_user",
+    "async_session_generator",
+    "get_users_manager"
+]

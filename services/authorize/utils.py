@@ -1,3 +1,12 @@
+"""
+Модуль вспомогательных функций для работы с JWT токенами.
+
+Содержит функции создания и проверки токенов авторизации,
+используемых для аутентификации пользователей в сервисе Authorize.
+
+Модуль использует централизованную конфигурацию JWT_SECRET и JWT_EXP_TIME
+для генерации и валидации токенов.
+"""
 import jwt
 import jwt.exceptions
 from datetime import datetime, timedelta
@@ -63,3 +72,9 @@ def decode_access_token(token: str):
     except Exception as exc:
         logger.exception(exc, {"token": token})
         raise HTTPException(status_code=401, detail="Invalid token") from exc
+
+
+__all__: list[str] = [
+    "create_access_token",
+    "decode_access_token"
+]

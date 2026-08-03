@@ -20,8 +20,20 @@ build:
 manifests:
   rawYaml:
     - k8s/namespace.yaml
+
+    - k8s/services/authorize/*
+    - k8s/services/fleet/*
+    - k8s/services/agent-gateway/*
+    - k8s/services/frontend/*
+
+    - k8s/redis/*
+    - k8s/rabbitmq/*
+
+    - k8s/elk/elasticsearch/*
+    - k8s/elk/logstash/*
+    - k8s/elk/kibana/*
+
     - k8s/ingress.yaml
-    - k8s/**/*.yaml
 
 deploy:
   kubectl: {}

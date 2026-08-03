@@ -1,3 +1,13 @@
+"""
+Модуль управления данными агентов сервиса Agent Gateway.
+
+Содержит менеджер для работы с ORM-моделью AgentTable:
+- проверка существования регистрационных токенов;
+- создание записей агентов;
+- проверка наличия зарегистрированных агентов.
+
+Использует асинхронную работу с PostgreSQL через SQLAlchemy AsyncSession.
+"""
 from sqlalchemy import select, exists
 from sqlalchemy.sql import Select
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -1,3 +1,13 @@
+"""
+Модуль описания Pydantic моделей используемых в API
+
+Доступные модели:
+    - UserContext
+    - ServerId
+    - Server
+    - UpdateServer
+    - server_model_json словарь с описанием полей для создания сервера для фронтенда
+"""
 from enum import StrEnum
 
 from pydantic import BaseModel
@@ -118,3 +128,12 @@ server_model_json: dict = {
 Используется клиентской частью приложения для построения интерфейсов
 редактирования и отображения информации о сервере.
 """
+
+
+__all__: list[str] = [
+    "UserContext",
+    "ServerId",
+    "Server",
+    "UpdateServer",
+    "server_model_json"
+]

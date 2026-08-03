@@ -1,3 +1,6 @@
+"""
+Модуль с вспомогательными функциями
+"""
 import uuid
 
 
@@ -27,3 +30,9 @@ def generate_agent_uuid() -> str:
         str: UUID4 без разделителей в шестнадцатеричном формате.
     """
     return uuid.uuid4().hex
+
+
+__all__: list[str] = [
+    "generate_token_redis_key",
+    "generate_agent_uuid"
+]

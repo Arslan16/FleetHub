@@ -1,3 +1,22 @@
+"""
+Модуль конфигурации сервиса Agent Gateway.
+
+Содержит централизованные настройки приложения, загружаемые из переменных
+окружения, а также инициализацию основных инфраструктурных компонентов.
+
+Модуль отвечает за:
+- настройку подключения к PostgreSQL через SQLAlchemy Async Engine;
+- создание фабрики асинхронных сессий базы данных для FastAPI;
+- настройку параметров запуска FastAPI приложения;
+- инициализацию ограничения частоты запросов через SlowAPI;
+- настройку подключения к Redis;
+- конфигурацию взаимодействия с внешними сервисами;
+- настройку отправки логов в Logstash.
+
+Конфигурация сервиса выполняется через переменные окружения, что позволяет
+использовать единый код приложения в различных окружениях:
+локальная разработка, Docker Compose и Kubernetes.
+"""
 import os
 import json
 
@@ -64,9 +83,6 @@ LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
 AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
 "Адрес сервиса авторизации для провекри jwt"
 
-SUCCESSFUL_CODE: int = 200
-"Код успешного ответа по HTTP"
-
 REDIS_HOST: str = os.getenv("REDIS_HOST")
 "Наименование хоста редиса"
 
@@ -75,3 +91,21 @@ REDIS_PORT: int = int(os.getenv("REDIS_PORT", "6379"))
 
 REDIS: Redis = Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 "Экземпляр подключения к redis"
+
+
+__all__: list[str] = [
+    "PROJECT_NAME",
+    "DATABASE_URL",
+    "ASYNC_ENGINE",
+    "FASTAPI_ASYNC_SESSIONMAKER",
+    "HOST",
+    "PORT",
+    "limiter",
+    "RATE_LIMIT",
+    "LOGSTASH_HOST",
+    "LOGSTASH_PORT",
+    "AUTHORIZE_SERVICE_URL",
+    "REDIS_HOST",
+    "REDIS_PORT",
+    "REDIS"
+]
