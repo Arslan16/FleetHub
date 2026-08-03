@@ -48,6 +48,15 @@ spec:
                 port:
                   number: 8300
 
+          - path: /rmq
+            pathType: Prefix
+
+            backend:
+              service:
+                name: rabbitmq
+                port:
+                  number: 15672
+
           - path: /
             pathType: Prefix
 

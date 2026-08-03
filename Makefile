@@ -29,42 +29,17 @@ docker-restart:
 k8s-apply:
 	kubectl apply -f k8s/namespace.yaml
 
-	kubectl apply -f k8s/config/authorize-config.yaml
-	kubectl apply -f k8s/config/authorize-secrets.yaml
-	kubectl apply -f k8s/config/fleet-config.yaml
-	kubectl apply -f k8s/config/fleet-secrets.yaml
-	kubectl apply -f k8s/config/agent-gateway-config.yaml
-	kubectl apply -f k8s/config/agent-gateway-secrets.yaml
-	kubectl apply -f k8s/config/frontend-config.yaml
-	kubectl apply -f k8s/config/redis-config.yaml
+	kubectl apply -f k8s/services/authorize
+	kubectl apply -f k8s/services/fleet
+	kubectl apply -f k8s/services/agent-gateway
+	kubectl apply -f k8s/services/frontend
 
-	kubectl apply -f k8s/database/authorize-postgres.yaml
-	kubectl apply -f k8s/database/fleet-postgres.yaml
-	kubectl apply -f k8s/database/agent-gateway-postgres.yaml
+	kubectl apply -f k8s/redis
+	kubectl apply -f k8s/rabbitmq
 
-	kubectl apply -f k8s/redis/deployment.yaml
-	kubectl apply -f k8s/redis/service.yaml
-
-	kubectl apply -f k8s/elk/elasticsearch-pvc.yaml
-	kubectl apply -f k8s/elk/elasticsearch.yaml
-	kubectl apply -f k8s/elk/elasticsearch-service.yaml
-	kubectl apply -f k8s/elk/logstash-config.yaml
-	kubectl apply -f k8s/elk/logstash.yaml
-	kubectl apply -f k8s/elk/logstash-service.yaml
-	kubectl apply -f k8s/elk/kibana.yaml
-	kubectl apply -f k8s/elk/kibana-service.yaml
-
-	kubectl apply -f k8s/authorize/deployment.yaml
-	kubectl apply -f k8s/authorize/service.yaml
-
-	kubectl apply -f k8s/fleet/deployment.yaml
-	kubectl apply -f k8s/fleet/service.yaml
-
-	kubectl apply -f k8s/agent-gateway/deployment.yaml
-	kubectl apply -f k8s/agent-gateway/service.yaml
-
-	kubectl apply -f k8s/frontend/deployment.yaml
-	kubectl apply -f k8s/frontend/service.yaml
+	kubectl apply -f k8s/elk/elasticsearch
+	kubectl apply -f k8s/elk/logstash
+	kubectl apply -f k8s/elk/kibana
 
 	kubectl apply -f k8s/ingress.yaml
 
