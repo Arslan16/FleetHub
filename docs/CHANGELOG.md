@@ -350,3 +350,19 @@
 ### Deleted
 
 1. Удалены папки `k8s/databases` и `k8s/config`
+
+## 0.1.10 - 2026-08-03 (22:08)
+
+### Added
+
+1. Добавил документ `env_examle.md` в `docs/` (Пример файла `.env`)
+
+### Changed
+
+1. Актуализировал `compose.yaml`, добавил туда сервисы `redis`, `rmq`, `agent-gateway`, `agent-gateway_postgres`
+2. В `compose.yaml` переименовал все сервисы баз данных из X_database в `X-postgres` где `X` имя сервиса  для соответствия названиям контейнеров из `k8s/`
+
+### Deleted
+
+1. Удалил `docs/GoHelp.md`
+2. Удалил `docs/ReactHelp.md`

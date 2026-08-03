@@ -1,11 +1,35 @@
 services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_DEFAULT_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_DEFAULT_PASS}"
+    ports:
+      - "${RABBITMQ_WEB_PORT}:15672"
+      - "${RABBITMQ_PORT}:5672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: unless-stopped
+    networks:
+      - backend
+
+  redis:
+    image: redis:8-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - backend
+
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
     container_name: elasticsearch_fleethub
     environment:
-      - discovery.type=single-node
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-      - xpack.security.enabled=false
+      discovery.type: "single-node"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      xpack.security.enabled: false
     ports:
       - "${ELASTIC_SEARCH_PORT}:9200"
     volumes:
@@ -18,11 +42,12 @@ services:
     image: docker.elastic.co/kibana/kibana:8.13.4
     container_name: kibana_fleethub
     environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:${ELASTIC_SEARCH_PORT}
+      ELASTICSEARCH_HOSTS: "http://elasticsearch:9200"
     ports:
       - "${KIBANA_PORT}:5601"
     depends_on:
       - elasticsearch
+    restart: unless-stopped
     networks:
       - backend
 
@@ -35,12 +60,13 @@ services:
       - "${LOGSTASH_PORT}:5000"
     depends_on:
       - elasticsearch
+    restart: unless-stopped
     networks:
       - backend
 
-  authorize_database:
+  authorize-postgres:
     image: postgres:15.17
-    container_name: authorize_database
+    container_name: authorize-postgres
     environment:
       POSTGRES_DB: ${AUTHORIZE_DB_NAME}
       POSTGRES_USER: ${AUTHORIZE_DB_USER}
@@ -60,10 +86,10 @@ services:
 
     container_name: authorize
     depends_on:
-      - authorize_database
+      - authorize-postgres
       - logstash
     environment:
-      DB_HOST: authorize_database
+      DB_HOST: authorize-postgres
       DB_PORT: 5432
       DB_NAME: ${AUTHORIZE_DB_NAME}
       DB_USER: ${AUTHORIZE_DB_USER}
@@ -81,9 +107,9 @@ services:
     networks:
       - backend
 
-  fleet_database:
+  fleet-postgres:
     image: postgres:15.17
-    container_name: fleet_database
+    container_name: fleet-postgres
     environment:
       POSTGRES_DB: ${FLEET_DB_NAME}
       POSTGRES_USER: ${FLEET_DB_USER}
@@ -103,10 +129,10 @@ services:
       dockerfile: Dockerfile
     container_name: fleet
     depends_on:
-      - fleet_database
+      - fleet-postgres
       - logstash
     environment:
-      DB_HOST: fleet_database
+      DB_HOST: fleet-postgres
       DB_PORT: 5432
       DB_NAME: ${FLEET_DB_NAME}
       DB_USER: ${FLEET_DB_USER}
@@ -122,6 +148,56 @@ services:
     networks:
       - backend
 
+  agent-gateway-postgres:
+    image: postgres:15.17
+    container_name: agent-gateway-postgres
+    environment:
+      POSTGRES_DB: ${AGENT_GATEWAY_DB_NAME}
+      POSTGRES_USER: ${AGENT_GATEWAY_DB_USER}
+      POSTGRES_PASSWORD: ${AGENT_GATEWAY_DB_PASSWORD}
+    ports:
+      - "${AGENT_GATEWAY_DB_PORT}:5432"
+    volumes:
+      - agent_gateway_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - backend
+
+  agent-gateway:
+    image: fleethub/agent-gateway:latest
+    build:
+      context: ./services/agent-gateway
+      dockerfile: Dockerfile
+    container_name: agent-gateway
+    depends_on:
+      - logstash
+      - authorize
+      - agent-gateway-postgres
+      - redis
+      - rabbitmq
+    environment:
+      DB_HOST: agent-gateway-postgres
+      DB_PORT: 5432
+      DB_NAME: ${AGENT_GATEWAY_DB_NAME}
+      DB_USER: ${AGENT_GATEWAY_DB_USER}
+      DB_PASSWORD: ${AGENT_GATEWAY_DB_PASSWORD}
+      APP_HOST: ${AGENT_GATEWAY_APP_HOST}
+      APP_PORT: ${AGENT_GATEWAY_APP_PORT}
+      LOGSTASH_HOST: logstash_fleethub
+      LOGSTASH_PORT: ${LOGSTASH_PORT}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+    ports:
+      - "${AGENT_GATEWAY_APP_PORT}:${AGENT_GATEWAY_APP_PORT}"
+    restart: unless-stopped
+    networks:
+      - backend
+
   frontend:
     image: fleethub/frontend:dev
     build:
@@ -131,19 +207,23 @@ services:
     container_name: frontend
     depends_on:
       - authorize
+    environment:
+      - CHOKIDAR_USEPOLLING=true
     ports:
       - "5173:5173"
     volumes:
       - ./services/frontend:/app
       - /app/node_modules
-    environment:
-      - CHOKIDAR_USEPOLLING=true
-
+    restart: unless-stopped
+    networks:
+      - backend
 
 volumes:
+  rabbitmq_data:
   es_data:
   authorize_postgres_data:
   fleet_postgres_data:
+  agent_gateway_postgres_data:
 
 networks:
   backend:
