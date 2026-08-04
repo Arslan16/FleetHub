@@ -62,6 +62,9 @@ ASYNC_ENGINE: AsyncEngine = create_async_engine(
 FASTAPI_ASYNC_SESSIONMAKER = async_sessionmaker(ASYNC_ENGINE, expire_on_commit=False)
 "Специализированная для FastAPI асинхронная фабрика сессий БД. При вызове создает сессию"
 
+OUTBOX_ASYNC_SESSIONMAKER = async_sessionmaker(ASYNC_ENGINE, expire_on_commit=False)
+"Специализированная для Outbox асинхронная фабрика сессий БД. При вызове создает сессию"
+
 HOST: str = os.getenv("APP_HOST", "localhost")
 "Хост на котором будет запускаться FastAPI, по умолчанию 'localhost'"
 
@@ -98,6 +101,7 @@ __all__: list[str] = [
     "DATABASE_URL",
     "ASYNC_ENGINE",
     "FASTAPI_ASYNC_SESSIONMAKER",
+    "OUTBOX_ASYNC_SESSIONMAKER",
     "HOST",
     "PORT",
     "limiter",

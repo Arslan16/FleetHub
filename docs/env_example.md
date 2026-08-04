@@ -47,12 +47,13 @@ AGENT_GATEWAY_DB_PORT=5434
 # RabbitMQ
 # ==========================================================
 
-RABBITMQ_DEFAULT_USER=admin
-RABBITMQ_DEFAULT_PASS=admin
+RABBITMQ_USER=admin
+RABBITMQ_PASSWORD=admin
 
+RABBITMQ_HOST=rabbitmq
 RABBITMQ_PORT=5672
 RABBITMQ_WEB_PORT=15672
-
+RABBITMQ_METRICS_QUEUE=metrics_queue
 
 # ==========================================================
 # Redis

@@ -1,11 +1,16 @@
-.venv
+# VSCode Dir
+.vscode
 
+# Environment
+.venv
 .env*
 
+# Python
 __pycache__
 
 .ruff_cache
 
+# K8s
 *-secrets.yaml
 secrets.yaml
 

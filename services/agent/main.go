@@ -34,7 +34,7 @@ func runMainCycle(config models.AgentConfig) {
 			CPUPercent:  cpu,
 			DiskPercent: disk,
 		}
-		err = SendMetrics(metrics, config.ServerData.ApiUrl)
+		err = SendMetrics(metrics, config)
 		if err != nil {
 			fmt.Println("Send Metrics Error: ", err)
 		}

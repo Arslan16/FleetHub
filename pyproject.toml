@@ -5,7 +5,9 @@ description = "FleetHub all dependencies"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "aio-pika>=10.0.1",
     "asyncpg>=0.31.0",
+    "debugpy>=1.8.21",
     "fastapi>=0.139.0",
     "httpx>=0.28.1",
     "hypothesis>=6.163.0",

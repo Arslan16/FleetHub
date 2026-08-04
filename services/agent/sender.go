@@ -11,19 +11,37 @@ import (
 	"gitverse.ru/Arslan16/FleetHub/services/agent/models"
 )
 
-func SendMetrics(metrics models.HeartbeatPercentage, apiURL string) error {
+func NewRequest(method, url string, body io.Reader, token string) (*http.Request, error) {
+	req, err := http.NewRequest(method, url, body)
+	if err != nil {
+		return nil, err
+	}
 
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+
+	return req, nil
+}
+
+func SendMetrics(metrics models.HeartbeatPercentage, config models.AgentConfig) error {
 	jsonData, err := json.Marshal(metrics)
 	if err != nil {
 		fmt.Println("JSON error:", err)
 		return err
 	}
-
-	_, err = http.Post(
-		apiURL+"/heartbeat",
-		"application/json",
+	request, err := NewRequest(
+		"POST",
+		config.ServerData.ApiUrl+"/heartbeat",
 		bytes.NewReader(jsonData),
+		config.AgentData.Token,
 	)
+	if err != nil {
+		return err
+	}
+	resp, err := (&http.Client{}).Do(request)
+	if err == nil {
+		defer resp.Body.Close()
+	}
 	fmt.Println("Отправлены данные: ", metrics)
 	return err
 }

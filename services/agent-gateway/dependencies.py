@@ -12,13 +12,19 @@ import httpx
 from collections.abc import AsyncGenerator
 
 from redis.asyncio import Redis
-from fastapi import Depends, Request, HTTPException, status
+from fastapi import Depends, Request, HTTPException, status, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import FASTAPI_ASYNC_SESSIONMAKER, AUTHORIZE_SERVICE_URL, REDIS
-from database_utils import UsersManager, AgentManager
-from schemas import UserContext
+from config import (
+    FASTAPI_ASYNC_SESSIONMAKER,
+    AUTHORIZE_SERVICE_URL,
+    REDIS
+)
+from database_utils import UsersManager, AgentManager, OutboxManager
 from logger import logger
+from models import AgentTable
+from rmq_manager import RabbitMQManager, RABBITMQ_MANAGER
+from schemas import UserContext
 
 
 async def async_session_generator() -> AsyncGenerator[AsyncSession]:
@@ -160,17 +166,106 @@ async def get_agent_manager(
         await session.close()
 
 
-def get_redis() -> Redis | None:
+def get_redis() -> Redis:
     """
     Передает экземпляр async Redis для использования как зависимости
 
     Returns:
-        redis (redis.asyncio.Redis | None): Экземпляр redis или `None` в случае ошибки
+        redis (redis.asyncio.Redis): Экземпляр redis
+    """
+    return REDIS
+
+
+async def authenticate_agent(
+    raw_header: str | None = Header(alias="Authorization"),
+    manager: AgentManager = Depends(get_agent_manager),
+) -> AgentTable:
+    """
+    Проверяет авторизацию агента по заголовку Authorization.
+
+    Args:
+        raw_header: Содержимое заголовка Authorization.
+        manager: Менеджер агентов.
+
+    Raises:
+        HTTPException:
+            - 400: Некорректный формат токена.
+            - 401: Агент не авторизован.
+            - 500: Внутренняя ошибка сервера.
+
+    Returns:
+        AgentTable: Авторизованный агент.
     """
     try:
-        return REDIS
+        if raw_header is None:
+            raise HTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "Authorization header is missing",
+            )
+
+        if not raw_header.startswith("Bearer "):
+            raise HTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "Invalid authorization scheme",
+            )
+
+        token: str = raw_header.removeprefix("Bearer ")
+        default_uuid_hex_lenght: int = 32
+
+        if len(token) != default_uuid_hex_lenght:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Bad token",
+            )
+
+        if not await manager.is_token_exists(token):
+            raise HTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "Agent not found",
+            )
+
+        agent: AgentTable = await manager.get_agent_by_token(token)
+        if agent is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent Not Found. (Endpoint exists)")
+        return agent
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception(exc)
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "Internal Server Error",
+        ) from exc
+
+
+async def get_rabbitmq_manager() -> RabbitMQManager:
+    """
+    Returns:
+        manager (RabbitMQManager): Менеджер RabbitMQ
+    """
+    return RABBITMQ_MANAGER
+
+
+async def get_outbox_manager(
+    session: AsyncSession = Depends(async_session_generator)
+) -> AsyncGenerator[OutboxManager]:
+    """
+    Создает менеджера таблицы outbox на каждый запрос
+
+    Args:
+        session (AsyncSession): Асинхронная сессия `sqlalchemy`
+
+    Yields:
+        manager (OutboxManager): Менеджер по управлению агентами
+    """
+    try:
+        yield OutboxManager(session)
+        await session.commit()   # фиксируем все изменения
+    except Exception:
+        await session.rollback() # откатываем при ошибке
+        raise
+    finally:
+        await session.close()
 
 
 __all__: list[str] = [
@@ -179,5 +274,8 @@ __all__: list[str] = [
     "authenticate_user",
     "auto_upsert_user",
     "get_agent_manager",
-    "get_redis"
+    "get_redis",
+    "authenticate_agent",
+    "get_rabbitmq_manager",
+    "get_outbox_manager"
 ]

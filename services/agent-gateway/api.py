@@ -28,19 +28,24 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 from starlette import status
 
-from database_utils import AgentManager
+from database_utils import AgentManager, OutboxManager
 from dependencies import (
     authenticate_user,
+    authenticate_agent,
+    get_agent_manager,
     get_redis,
-    get_agent_manager
+    get_rabbitmq_manager,
+    get_outbox_manager
 )
+from logger import logger
+from models import AgentTable
+from rmq_manager import RabbitMQManager, RABBITMQ_METRICS_QUEUE
 from schemas import (
     UserContext,
     ServerId,
     RegisterAgent,
     ServerUserInfo
 )
-from logger import logger
 from utils import generate_token_redis_key, generate_agent_uuid
 
 
@@ -196,6 +201,61 @@ async def register_agent_post_handler(
             "error": "Token undefined or expired"
         },
         status_code=status.HTTP_401_UNAUTHORIZED
+    )
+
+
+@api_rt.post("/heartbeat")
+async def heartbeat_post_handler(
+    request: Request,
+    agent: AgentTable = Depends(authenticate_agent),
+    rmq_manager: RabbitMQManager = Depends(get_rabbitmq_manager),
+    outbox_manager: OutboxManager = Depends(get_outbox_manager)
+) -> JSONResponse:
+    """
+    Перенаправляет данные о состоянии сервера от агента в очередь `rmq`
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        agent (AgentTable): Информация об агенте из базы даннных
+        rmq_manager (RabbitMQManager): Менеджер RabbitMQ
+        outbox_manager (OutboxManager): Менеджер Outbox таблицы
+
+    Returns:
+        JSONResponse:
+        - 200: Дефолтный ответ для агента, отправляется в любом случае
+    """
+    json_data: dict = await request.json()
+    publish_result: bool = await rmq_manager.send_message_to_queue(
+        queue_name=RABBITMQ_METRICS_QUEUE,
+        message=json_data,
+        agent_id=agent.id
+    )
+    if publish_result is True:
+        logger.info(
+            "Сообщение отправлено в очередь RabbitMQ",
+            {
+                "agent_id": agent.id,
+                "queue": RABBITMQ_METRICS_QUEUE
+            }
+        )
+    else:
+        await outbox_manager.create(
+            agent_id=agent.id,
+            payload=json_data,
+            queue=RABBITMQ_METRICS_QUEUE
+        )
+        logger.info(
+            "RabbitMQ не доступен! Создана запись в outbox",
+            {
+                "agent_id": agent.id,
+                "queue": RABBITMQ_METRICS_QUEUE
+            }
+        )
+    return JSONResponse(
+        {
+            "ok": True
+        },
+        status_code=status.HTTP_200_OK
     )
 
 

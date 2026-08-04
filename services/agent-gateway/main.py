@@ -41,6 +41,8 @@ from config import (
 )
 from models import Table
 from logger import logger
+from rmq_manager import RABBITMQ_MANAGER
+from utils import run_outbox_polling
 
 
 @asynccontextmanager
@@ -55,6 +57,7 @@ async def lifespan(app: FastAPI):
         app (FastAPI):
             Экземпляр запущенного приложения.
     """
+    polling_task: asyncio.Task | None = None
     while True:
         try:
             async with ASYNC_ENGINE.begin() as conn:
@@ -68,9 +71,21 @@ async def lifespan(app: FastAPI):
             logger.error(f"Не удалось подключиться к базе данных: {exc}")
             await asyncio.sleep(2)
 
+    while not RABBITMQ_MANAGER.is_available():
+        await RABBITMQ_MANAGER.connect()
+
     logger.info(f"{PROJECT_NAME} запущено!")
+    polling_task: asyncio.Task = asyncio.create_task(run_outbox_polling(RABBITMQ_MANAGER, 5))
 
     yield
+
+    if polling_task:
+        polling_task.cancel()
+
+        try:
+            await polling_task
+        except asyncio.CancelledError as exc:
+            logger.exception(exc)
 
     await close_all_sessions()
     await ASYNC_ENGINE.dispose()

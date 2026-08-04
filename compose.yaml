@@ -3,8 +3,8 @@ services:
     image: rabbitmq:4-management
     container_name: rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: "${RABBITMQ_DEFAULT_USER}"
-      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_DEFAULT_PASS}"
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
     ports:
       - "${RABBITMQ_WEB_PORT}:15672"
       - "${RABBITMQ_PORT}:5672"
@@ -190,8 +190,8 @@ services:
       AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
     ports:
       - "${AGENT_GATEWAY_APP_PORT}:${AGENT_GATEWAY_APP_PORT}"
     restart: unless-stopped

@@ -4,6 +4,8 @@ kind: Ingress
 metadata:
   name: fleethub-ingress
   namespace: fleethub
+  annotations:
+    nginx.ingress.kubernetes.io/x-forwarded-prefix: "/rmq"
 
 spec:
   ingressClassName: nginx
@@ -20,6 +22,15 @@ spec:
                 name: kibana
                 port:
                   number: 5601
+
+          - path: /rmq
+            pathType: Prefix
+
+            backend:
+              service:
+                name: rabbitmq
+                port:
+                  number: 15672
 
           - path: /authorize
             pathType: Prefix
@@ -47,15 +58,6 @@ spec:
                 name: agent-gateway-service
                 port:
                   number: 8300
-
-          - path: /rmq
-            pathType: Prefix
-
-            backend:
-              service:
-                name: rabbitmq
-                port:
-                  number: 15672
 
           - path: /
             pathType: Prefix

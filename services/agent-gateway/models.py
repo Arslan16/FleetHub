@@ -14,6 +14,9 @@
     - UsersTable:
         Модель пользователей, связанных с сервисом.
 
+    - OutboxTable:
+        Модель сообщений, которые необходимо отправить в RabbitMQ когда тот станет доступен
+
 Модели используются слоем доступа к данным для хранения и управления
 состоянием объектов Agent Gateway.
 """
@@ -22,6 +25,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import BigInteger, String, DateTime, UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.ext.asyncio import AsyncAttrs
 
@@ -47,7 +51,7 @@ class AgentTable(Table):
         id (int):
             Уникальный числовой идентификатор записи в базе данных.
 
-        uuid (uuid.UUID):
+        token (uuid.UUID):
             Уникальный идентификатор агента, используемый для внешней
             идентификации клиента.
 
@@ -59,10 +63,10 @@ class AgentTable(Table):
     """
     __tablename__: str = "t_agents"
 
-    id: Mapped[int] = mapped_column(BigInteger,autoincrement=True,primary_key=True)
-    uuid: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),unique=True)
-    server_id: Mapped[int] = mapped_column(BigInteger,unique=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime,default=datetime.now)
+    id: Mapped[int] = mapped_column(BigInteger,autoincrement=True, primary_key=True)
+    token: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), unique=True)
+    server_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
 class UsersTable(Table):
@@ -81,12 +85,42 @@ class UsersTable(Table):
     """
     __tablename__: str = "t_users"
 
-    id: Mapped[int] = mapped_column(BigInteger,primary_key=True)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     role: Mapped[str] = mapped_column(String, nullable=False)
+
+
+class OutboxTable(Table):
+    """
+    ORM-модель сообщений, которые необходимо отправить в RabbitMQ
+
+    Attributes:
+        id (uuid.UUID):
+            Уникальный идентификатор сообщения
+
+        agent_id (int):
+            Идентификатор агента из таблицы `t_agents`
+
+        payload (dict):
+            JSON с информацией для отправки в RabbitMQ
+
+        queue (str):
+            Наименование очереди в RabbitMQ
+
+        created_at (datetime):
+            Дата и время создания сообщения
+    """
+    __tablename__: str = "t_outbox"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), default=uuid.uuid7, primary_key=True)
+    agent_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    queue: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
 __all__: list[str] = [
     "Table",
     "AgentTable",
-    "UsersTable"
+    "UsersTable",
+    "OutboxTable"
 ]

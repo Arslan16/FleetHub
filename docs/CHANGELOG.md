@@ -386,3 +386,31 @@
 ### Deleted
 
 1. Во всех python сервисах из `config.py` удалил переменную `SUCCESSFUL_CODE` из-за неиспользуемости
+
+---
+
+## 0.2.0 - 2026-08-04 (22:16)
+
+Заработала отправка метрик с сервера в очередь `RabbitMQ`
+
+### Added
+
+1. В сервисе `agent-gateway` в `database_utils.agents` создал метод `get_agent_by_token`
+2. В сервисе `agent-gateway` в `database_utils` создал модуль `outbox` для управления данными из таблицы `t_outbox`
+3. В сервисе `agent-gateway` в `models` создал таблицу `t_outbox`
+4. В сервисе `agent-gateway` в `utils` создал метод `run_outbox_polling` для проверки таблицы `t_outbox` и отправки сообщений в `rmq` оттуда
+5. В сервисе `agent-gateway` создал файл `rmq_manager.py` где описал `RabbitMQCredentials` и `RabbitMQManager` (Перенесено из проекта `ufanet_autum_practice`)
+6. В сервисе `agent-gateway` в `api` создал эндпоинт `/heartbeat` для приема метрик от агента и отправки в очередь rabbitmq
+7. В сервисе `agent-gateway` в `dependencies` создал `authenticate_agent` для авторизации агента по токену из заголовка запроса и `get_outbox_manager`, `get_rabbitmq_manager`
+8. В сервисе `agent-gateway` Добавил переменную окружения `RABBITMQ_METRICS_QUEUE` - Имя очереди куда отправлять метрики
+9. В сервисе `agent-gateway` в `main` в `lifespan` сделал еще один цикл `while` для ожидания подключения `rabbitmq` и запуск асинхронной `task` - `run_outbox_polling`
+10. В `k8s/ingress.yaml` добавил эндпоинт `/rmq` для открытия `webui` от `RabbitMQ`
+11. В `k8s/rabbitmq` добавил файл `04-config` для установки префикса `/rmq` для `RabbitMQ`
+
+### Changed
+
+1. В сервисе `agent` в `sender` добавил метод `NewRequest` для добавления заголовка `Authorization` и использовал его в `SendMetrics`
+2. В сервисе `agent` в `sender` в `SendMetrics` поменял входящий аргумент `apiUrl` на цельный `config`
+3. В сервисе `agent-gateway` в `models` в таблице `t_agents` переименовал поле `uuid` на `token`
+4. Переименовал переменные окружения `RABBITMQ_DEFAULT_USER` на `RABBITMQ_USER` и `RABBITMQ_DEFAULT_PASS` на `RABBITMQ_PASS`
+5. В `k8s/rabbitmq` файл `04-statefulset.yaml` переименован в `05-statefulset.yaml` к добавлен `04-config.yaml`

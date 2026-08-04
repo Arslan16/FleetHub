@@ -25,7 +25,7 @@ class AgentManager:
         token: str
     ) -> bool:
         """
-        Проверяет наличие токена(uuid) в базе данных
+        Проверяет наличие токена в базе данных
 
         Args:
             token (str): Регистрационный токен агента
@@ -35,9 +35,9 @@ class AgentManager:
         """
         try:
             stmt: Select = select(
-                exists(AgentTable.uuid)
+                exists(AgentTable.token)
             ).where(
-                AgentTable.uuid == token
+                AgentTable.token == token
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -59,7 +59,7 @@ class AgentManager:
         """
         try:
             incoming_agent: AgentTable = AgentTable(
-                uuid=token,
+                token=token,
                 server_id=server_id
             )
             self.session.add(incoming_agent)
@@ -91,10 +91,33 @@ class AgentManager:
                 exists(
                     AgentTable.id
                 ).where(
-                    (AgentTable.server_id == server_id) | (AgentTable.uuid == token)
+                    (AgentTable.server_id == server_id) | (AgentTable.token == token)
                 )
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
             logger.exception(exc)
             return True
+
+    async def get_agent_by_token(
+        self,
+        token: str
+    ) -> AgentTable | None:
+        """
+        Извлекает полную информацию об агенте по его токену
+
+        Args:
+            token (str): Авторизационный токен агента
+
+        Returns:
+            result (AgentTable | None): Модель с информацией об агенте или `None`
+        """
+        try:
+            stmt: Select = select(
+                AgentTable
+            ).where(
+                AgentTable.token == token
+            )
+            return await self.session.scalar(stmt)
+        except Exception as exc:
+            logger.exception(exc)

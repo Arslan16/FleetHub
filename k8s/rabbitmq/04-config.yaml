@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-config
+  namespace: fleethub
+
+data:
+  rabbitmq.conf: |
+    management.path_prefix = /rmq
