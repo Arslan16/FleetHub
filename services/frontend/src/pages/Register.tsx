@@ -9,82 +9,125 @@ function Register() {
     const [password, setPassword] = useState("");
     const [loginWarn, setLoginWarn] = useState("");
     const [passwordWarn, setPasswordWarn] = useState("");
+
     const navigate = useNavigate();
 
     async function register() {
         setLoginWarn("");
         setPasswordWarn("");
-        let hasError: boolean = false;
-        
+
+        let hasError = false;
 
         if (login.length <= 3) {
             setLoginWarn("Логин должен быть больше 3 символов!");
             hasError = true;
         }
+
         if (password.length <= 5) {
-            setPasswordWarn("Пароль должен быть больше 5 символов!")
+            setPasswordWarn("Пароль должен быть больше 5 символов!");
             hasError = true;
         }
-        
-        if (!hasError) {
-            try {
-                const response = await axios.post(
-                    `${import.meta.env.VITE_AUTHORIZE_SERVICE_URL}/register`,
-                    {
-                        login,
-                        password
-                    },
-                    {
-                        withCredentials: true
-                    }
-                );
-                if (response.status === 200) {
-                    navigate("/", {replace: true})
+
+        if (hasError) return;
+
+        try {
+            const response = await axios.post(
+                `${import.meta.env.VITE_AUTHORIZE_SERVICE_URL}/register`,
+                {
+                    login,
+                    password,
+                },
+                {
+                    withCredentials: true,
                 }
-            } catch (error) {
-                if (axios.isAxiosError(error)) {
-                    setPasswordWarn(
-                        error.response?.data.error
-                    );
-                }
+            );
+
+            if (response.status === 200) {
+                navigate("/", { replace: true });
+            }
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                setPasswordWarn(error.response?.data.error);
             }
         }
     }
 
     return (
-        <>
-            <div className="mx-60 mt-50 py-20 bg-white rounded-2xl">
-                <h3 className="text-2xl font-bold text-center">Добро пожаловать</h3>
+        <div className="flex justify-center items-center min-h-screen">
+            <div
+                className="w-110 rounded-2xl default-background shadow-2xl shadow-black/50 p-10"
+            >
+                <h1 className="text-3xl font-bold text-zinc-100 text-center">
+                    FleetHub
+                </h1>
 
-                <div className="flex flex-col gap-4 mx-30">
-                    <label htmlFor="register">
-                        Логин:
-                    </label>
-                    <input
-                        id="register"
-                        className="border rounded p-2"
-                        value={login}
-                        onChange={(event) => setLogin(event.target.value)}
-                    />
-                    <p id="login-warn"> {loginWarn} </p>
+                <p className="text-zinc-400 text-center mt-2 mb-8">
+                    Создание аккаунта
+                </p>
 
-                    <label htmlFor="password">
-                        Пароль:
-                    </label>
-                    <input 
-                        id="password"
-                        type="password"
-                        className="border rounded p-2"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                    />
-                    <p id="password-warn"> {passwordWarn} </p>
+                <div className="flex flex-col gap-5">
 
-                    <Link to="/login" className="text-blue-700 text-center" >Логин</Link>
-                    <DefaultButton onClick={register}>Зарегестрироваться</DefaultButton>
+                    <div>
+                        <label
+                            htmlFor="register"
+                            className="block mb-2 text-sm text-zinc-300"
+                        >
+                            Логин
+                        </label>
+
+                        <input
+                            id="register"
+                            value={login}
+                            onChange={(e) => setLogin(e.target.value)}
+                            className="
+                                default-accent w-full rounded-xl px-4
+                                py-3 text-zinc-100 outline-none transition focus:border-indigo-500
+                                focus:ring-2 focus:ring-indigo-500/20"
+                        />
+
+                        <p className="mt-2 text-sm text-red-400">
+                            {loginWarn}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="password"
+                            className="block mb-2 text-sm text-zinc-300"
+                        >
+                            Пароль
+                        </label>
+
+                        <input
+                            id="password"
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="
+                                default-accent w-full rounded-xl px-4
+                                py-3 text-zinc-100 outline-none transition focus:border-indigo-500
+                                focus:ring-2 focus:ring-indigo-500/20"
+                        />
+
+                        <p className="mt-2 text-sm text-red-400">
+                            {passwordWarn}
+                        </p>
+                    </div>
+
+                    <Link
+                        to="/login"
+                        className="text-center text-indigo-400 hover:text-indigo-300 transition"
+                    >
+                        Уже есть аккаунт?
+                    </Link>
+
+                    <DefaultButton onClick={register}>
+                        Зарегистрироваться
+                    </DefaultButton>
+
                 </div>
             </div>
-        </>
+        </div>
     );
 }
 

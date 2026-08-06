@@ -78,4 +78,17 @@ LOGSTASH_PORT=5000
 VITE_AUTHORIZE_SERVICE_URL=http://fleethub.local/authorize
 VITE_FLEET_SERVICE_URL=http://fleethub.local/fleet
 VITE_AGENT_GATEWAY_SERVICE_URL=http://fleethub.local/agent-gateway
+
+
+# ==========================================================
+# Monitoring
+# ==========================================================
+
+MONITORING_APP_HOST=0.0.0.0
+MONITORING_APP_PORT=8400
+
+MONITORING_DB_NAME=monitoring
+MONITORING_DB_USER=postgres
+MONITORING_DB_PASSWORD=postgres
+MONITORING_DB_PORT=5435
 ```

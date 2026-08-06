@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: monitoring-app
+  namespace: fleethub
+
+
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 600
+
+  selector:
+    matchLabels:
+      app: monitoring
+
+  template:
+    metadata:
+      labels:
+        app: monitoring
+
+    spec:
+      containers:
+      - name: monitoring
+        image: fleethub/monitoring:latest
+        imagePullPolicy: Never
+
+        envFrom:
+        - configMapRef:
+            name: monitoring-config
+
+        - secretRef:
+            name: monitoring-secrets

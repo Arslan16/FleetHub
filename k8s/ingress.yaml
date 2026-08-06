@@ -32,15 +32,6 @@ spec:
                 port:
                   number: 15672
 
-          - path: /authorize
-            pathType: Prefix
-
-            backend:
-              service:
-                name: authorize-service
-                port:
-                  number: 8200
-
           - path: /fleet
             pathType: Prefix
 
@@ -50,6 +41,15 @@ spec:
                 port:
                   number: 8100
 
+          - path: /authorize
+            pathType: Prefix
+
+            backend:
+              service:
+                name: authorize-service
+                port:
+                  number: 8200
+
           - path: /agent-gateway
             pathType: Prefix
 
@@ -58,6 +58,15 @@ spec:
                 name: agent-gateway-service
                 port:
                   number: 8300
+
+          - path: /monitoring
+            pathType: Prefix
+
+            backend:
+              service:
+                name: monitoring-service
+                port:
+                  number: 8400
 
           - path: /
             pathType: Prefix

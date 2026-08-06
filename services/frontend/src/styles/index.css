@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
 body {
-    background-color:aliceblue;
+    background: linear-gradient(
+        180deg,
+        #0d1117 0%,
+        #090b0f 100%
+    );
+
+    color: #f4f4f5;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+@layer components {
+    .default-accent {
+        @apply bg-zinc-800;
+        @apply hover:bg-zinc-700;
+    }
+
+    .default-background {
+        @apply bg-zinc-900;
+        @apply border;
+        @apply border-zinc-800;
+    }
+
+    .default-border {
+        @apply border;
+        @apply border-indigo-200;
+        @apply rounded-sm;
+    }
+
+    .default-text-accent {
+        @apply text-indigo-400;
+    }
 }

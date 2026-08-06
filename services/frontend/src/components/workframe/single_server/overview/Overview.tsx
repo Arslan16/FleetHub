@@ -99,7 +99,7 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
                                 editing
                                     ? (
                                         <input
-                                            className="border rounded px-2 py-1 my-1"
+                                            className="default-border rounded px-2 py-1 my-1"
                                             value={temporaryFormData?.[field.name] ?? ""}
                                         onChange={(e) => {
                                             setTemporaryFormData(prev => {

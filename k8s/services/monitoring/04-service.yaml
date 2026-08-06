@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+
+
+metadata:
+  name: monitoring-service
+  namespace: fleethub
+
+
+spec:
+
+  selector:
+    app: monitoring
+
+
+  ports:
+
+  - port: 8400
+    targetPort: 8400

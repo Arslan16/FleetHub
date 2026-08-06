@@ -59,7 +59,7 @@ function ServersFrame() {
             <div className="flex gap-4 justify-between items-center pt-5 px-5 pb-5">
 
                 <input
-                    className="border rounded py-1 w-[150vh]"
+                    className="default-border py-1 w-[150vh] px-2"
                     placeholder="Поиск сервера..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}

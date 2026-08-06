@@ -1,0 +1,18 @@
+[project]
+name = "fleet"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "aio-pika>=10.0.1",
+    "asyncpg>=0.31.0",
+    "redis>=8.1.0",
+    "httpx>=0.28.1",
+    "jwt>=1.4.0",
+    "fastapi>=0.139.0",
+    "sqlalchemy>=2.0.51",
+    "uvicorn>=0.51.0",
+    "slowapi>=0.1.10",
+    "loguru>=0.7.3",
+]

@@ -13,7 +13,7 @@ function SingleServerCard({
 }: SingleServerCardProps) {
     return (
         <div
-            className="flex items-center gap-6 rounded-xl border border-gray-200 bg-white mx-5 px-5 py-3 shadow-sm transition hover:shadow-md"
+            className="flex items-center gap-6 rounded-xl default-border default-accent mx-5 px-5 py-3 shadow-sm transition hover:shadow-md"
             onClick={ () => { onClick(server.id) }}
         >
             <div>

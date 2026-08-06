@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: monitoring-postgres
+  namespace: fleethub
+
+spec:
+  clusterIP: None
+
+  selector:
+    app: monitoring-postgres
+
+  ports:
+    - port: 5432
+      targetPort: 5432
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: monitoring-postgres
+  namespace: fleethub
+
+spec:
+  serviceName: monitoring-postgres
+
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: monitoring-postgres
+
+  template:
+    metadata:
+      labels:
+        app: monitoring-postgres
+
+    spec:
+      containers:
+        - name: postgres
+          image: timescale/timescaledb:2.28.3-pg17
+
+          ports:
+            - containerPort: 5432
+
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: monitoring-config
+                  key: DB_NAME
+
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: monitoring-config
+                  key: DB_USER
+
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: monitoring-secrets
+                  key: DB_PASSWORD
+
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+
+      spec:
+        accessModes:
+          - ReadWriteOnce
+
+        resources:
+          requests:
+            storage: 5Gi

@@ -414,3 +414,22 @@
 3. В сервисе `agent-gateway` в `models` в таблице `t_agents` переименовал поле `uuid` на `token`
 4. Переименовал переменные окружения `RABBITMQ_DEFAULT_USER` на `RABBITMQ_USER` и `RABBITMQ_DEFAULT_PASS` на `RABBITMQ_PASS`
 5. В `k8s/rabbitmq` файл `04-statefulset.yaml` переименован в `05-statefulset.yaml` к добавлен `04-config.yaml`
+
+---
+
+## 0.2.1 - 2026-08-06 (05:15)
+
+Добавлен пустой сервис мониторинга. На фронтенде изменен стиль на темный
+
+### Added
+
+1. Добавлен пустой сервис мониторинга и его `timescale` БД (Папки `services/monitoring` и `k8s/services/monitoring` + `compose.yaml`)
+2. В сервисе `frontend` в `src/styles/index.css` добавлены общие стили: `.default-accent`, `.default-background`, `.default-border` `.default-text-accent`
+
+### Changed
+
+1. В сервисе `agent-gateway` в `main` добавил `try` `except` для цикла `while` подключения `RabbitMQ`
+2. В сервисе `frontend` полностью переписан внешний вид для `src.pages.LoginPage` и `src.pages.Register`
+3. В сервисе `frontend` в `src.components` в компонентах `Overview`,`ServersFrame`,`SingleServerFrame`,`WorkFrameBase`,`DefaultButton`,`NavigateBar` применил общие `default` стили (См. пункт 2 в `Added`)
+4. В сервисе `frontend` изменил общий стиль на темный с сиреневым вместо белого с голубым
+

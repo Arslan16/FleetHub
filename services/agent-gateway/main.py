@@ -17,6 +17,7 @@
 import asyncio
 import uvicorn
 
+from aiormq import AMQPConnectionError
 from asyncpg import CannotConnectNowError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -72,7 +73,11 @@ async def lifespan(app: FastAPI):
             await asyncio.sleep(2)
 
     while not RABBITMQ_MANAGER.is_available():
-        await RABBITMQ_MANAGER.connect()
+        try:
+            await RABBITMQ_MANAGER.connect()
+        except AMQPConnectionError as exc:
+            logger.exception(exc)
+            await asyncio.sleep(2)
 
     logger.info(f"{PROJECT_NAME} запущено!")
     polling_task: asyncio.Task = asyncio.create_task(run_outbox_polling(RABBITMQ_MANAGER, 5))

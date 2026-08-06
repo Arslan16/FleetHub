@@ -1,9 +1,14 @@
-function WorkFrameBase ( { children }: React.PropsWithChildren) {
+function WorkFrameBase({ children }: React.PropsWithChildren) {
     return (
-        <div className="bg-white rounded-2xl ml-10 w-full">
-            { children }   
+        <div
+            className="
+                default-background ml-10 w-full rounded-2xl
+                shadow-2xl shadow-black/40 text-zinc-100
+            "
+        >
+            {children}
         </div>
-    )
+    );
 }
 
 export default WorkFrameBase;

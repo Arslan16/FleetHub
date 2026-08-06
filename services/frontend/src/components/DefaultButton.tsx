@@ -7,14 +7,29 @@ function DefaultButton({ children, onClick }: DefaultButtonProps) {
     return (
         <button
             className="
-                text-center
-                bg-blue-600
                 rounded-xl
-                text-white
-                py-2
                 px-6
-                hover:bg-blue-700
-                transition
+                py-2
+
+                default-accent
+
+                border
+                border-zinc-700
+                hover:border-zinc-600
+
+                text-zinc-100
+                font-medium
+
+                shadow-lg
+                shadow-black/30
+
+                transition-all
+                duration-200
+
+                hover:-translate-y-px
+                active:translate-y-0
+                active:scale-[0.98]
+
                 cursor-pointer
             "
             onClick={onClick}
