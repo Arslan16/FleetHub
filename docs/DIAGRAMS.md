@@ -6,6 +6,7 @@
 2. [UseCase Диаграмма](#usecase-диаграмма)
 3. [Диаграмма развертывания](#диаграмма-развертывания)
 4. [Диаграмма C4](#c4-container-layer)
+5. [ER Диаграммы](#er-диаграммы)
 
 **Примечание:** Диаграммы описаны с помощью `Mermaid` так что возможны несоответствия с `UML`, но описаны с максимально возможным соответствием
 
@@ -384,4 +385,105 @@ Monitoring -->|"Application logs"| ELK
 
 
 Agent -->|"Heartbeat / Metrics"| Gateway
+```
+
+### ER Диаграммы
+
+---
+
+#### Agent-Gateway
+
+```Mermaid
+erDiagram
+
+    t_users {
+        bigint id PK
+        varchar role
+    }
+
+
+    t_agents {
+        bigint id PK
+        uuid token UK
+        bigint server_id UK
+        timestamp created_at
+    }
+
+
+    t_outbox {
+        uuid id PK
+        bigint agent_id
+        jsonb payload
+        varchar queue
+        timestamp created_at
+    }
+
+
+    t_agents ||--o{ t_outbox : "t_agents.id = t_outbox.agent_id"
+```
+
+---
+
+#### Authorize
+
+```Mermaid
+erDiagram
+
+    t_users {
+        bigint id PK
+        varchar login
+        varchar password
+        varchar role
+    }
+```
+
+---
+
+#### Fleet
+
+```Mermaid
+erDiagram
+
+    t_users {
+        bigint id PK
+        varchar role
+    }
+
+
+    t_servers {
+        bigint id PK
+        bigint user_id
+        varchar domain UK
+        varchar ipv4 UK
+        varchar ipv6 UK
+        varchar os
+        varchar agent_id
+        varchar status
+        timestamp created_at
+    }
+
+
+    t_users ||--o{ t_servers : "t_users.id = t_servers.user_id"
+```
+
+---
+
+#### Monitoring
+
+```Mermaid
+erDiagram
+
+    t_users {
+        bigint id PK
+        varchar role
+    }
+
+
+    t_metrics {
+        timestamp created_at PK
+        bigint agent_id PK
+        varchar code UK
+        double value
+        jsonb labels
+    }
 ```
