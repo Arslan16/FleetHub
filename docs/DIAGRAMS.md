@@ -1,0 +1,387 @@
+# Диаграммы FleetHub
+
+## Содержание
+
+1. [Диаграмма компонентов](#диаграмма-компонентов)
+2. [UseCase Диаграмма](#usecase-диаграмма)
+3. [Диаграмма развертывания](#диаграмма-развертывания)
+4. [Диаграмма C4](#c4-container-layer)
+
+**Примечание:** Диаграммы описаны с помощью `Mermaid` так что возможны несоответствия с `UML`, но описаны с максимально возможным соответствием
+
+### Диаграмма компонентов
+
+```Mermaid
+flowchart TB
+
+User((Пользователь))
+
+Frontend[Frontend<br/>React + TypeScript]
+
+Agent((Агент))
+
+
+subgraph Services["Backend Services"]
+
+    Authorize[Authorize<br/>FastAPI]
+
+    Fleet[Fleet<br/>FastAPI]
+
+    Gateway[Agent Gateway<br/>FastAPI]
+
+    Monitoring[Monitoring<br/>FastAPI]
+
+end
+
+
+subgraph Databases["Database per Service"]
+
+    AuthDB[(Authorize<br/>PostgreSQL)]
+
+    FleetDB[(Fleet<br/>PostgreSQL)]
+
+    GatewayDB[(Agent Gateway<br/>PostgreSQL)]
+
+    MonitoringDB[(Monitoring<br/>TimescaleDB)]
+
+end
+
+
+subgraph Infrastructure["Infrastructure Components"]
+
+    Redis[(Redis<br/>Agent Tokens)]
+
+    RabbitMQ[[RabbitMQ<br/>Message Broker]]
+
+end
+
+
+subgraph ELK["Logging Infrastructure"]
+
+    Logstash[Logstash]
+
+    Elasticsearch[(Elasticsearch)]
+
+    Kibana[Kibana]
+
+    Logstash --> Elasticsearch
+    Kibana --> Elasticsearch
+
+end
+
+
+User --> Frontend
+
+Frontend --> Authorize
+Frontend --> Fleet
+Frontend --> Gateway
+Frontend --> Monitoring
+
+
+Fleet -->|JWT validation| Authorize
+
+Gateway -->|JWT validation| Authorize
+
+Monitoring -->|JWT validation| Authorize
+
+
+Agent <--> Gateway
+
+
+Authorize --> AuthDB
+
+Fleet --> FleetDB
+
+Gateway --> GatewayDB
+
+Monitoring --> MonitoringDB
+
+
+Gateway -->|Registration tokens| Redis
+
+Gateway -->|Metrics publish| RabbitMQ
+
+
+Authorize -->|Logs| Logstash
+Fleet -->|Logs| Logstash
+Gateway -->|Logs| Logstash
+Monitoring -->|Logs| Logstash
+Monitoring -->|Metrics Observe| RabbitMQ
+
+linkStyle 7 stroke:#f97316,stroke-width:2px
+linkStyle 8 stroke:#f97316,stroke-width:2px
+linkStyle 9 stroke:#f97316,stroke-width:2px
+
+linkStyle 11 stroke:#16a34a,stroke-width:2px
+linkStyle 12 stroke:#16a34a,stroke-width:2px
+linkStyle 13 stroke:#16a34a,stroke-width:2px
+linkStyle 14 stroke:#16a34a,stroke-width:2px
+
+linkStyle 15 stroke:#2563eb,stroke-width:2px
+linkStyle 16 stroke:#2563eb,stroke-width:2px
+linkStyle 21 stroke:#2563eb,stroke-width:2px
+
+linkStyle 17 stroke:#9333ea,stroke-width:2px
+linkStyle 18 stroke:#9333ea,stroke-width:2px
+linkStyle 19 stroke:#9333ea,stroke-width:2px
+linkStyle 20 stroke:#9333ea,stroke-width:2px
+
+```
+
+### UseCase Диаграмма
+
+```Mermaid
+flowchart LR
+
+    User((Пользователь))
+    Agent((FleetHub Agent))
+
+    subgraph FleetHub["FleetHub System"]
+
+        direction TB
+
+        UC2([Авторизация])
+
+        UC3([Просмотр списка серверов])
+        UC4([Просмотр информации о сервере])
+
+        UC5([Добавление сервера])
+        UC6([Изменение информации о сервере])
+        UC7([Удаление информации о сервере])
+
+        UC8([Создание авторизационного токена для агента])
+        UC9([Передача heartbeat])
+
+        Registration([Регистрация])
+
+    end
+
+
+    User --- UC2
+    User --- UC3
+    User --- UC4
+    User --- UC5
+    User --- UC6
+    User --- UC7
+    User --- UC8
+    User --- Registration
+
+    Agent --- Registration
+    Agent --- UC9
+
+    User ~~~ Agent
+```
+
+### Диаграмма развертывания
+
+**Примечание:** Маршрутизируется всё через `Ingress(Nginx)`. Пользователь напрямую взаимодействует только с `Frontend`
+
+```Mermaid
+flowchart TB
+
+subgraph Client["[Device] Клиентский компьютер"]
+
+    User((Пользователь))
+    Browser[Веб-браузер]
+
+    User --> Browser
+
+end
+
+subgraph Server["[Device] Сервер Linux"]
+
+    subgraph Kubernetes["[Environment] Kubernetes Cluster"]
+
+        subgraph FrontendPod["[Pod] Frontend"]
+            Frontend[React SPA]
+        end
+
+        subgraph Backend["Backend Services"]
+
+            direction LR
+
+            subgraph AuthorizePod["[Pod] Authorize"]
+                direction TB
+                Authorize[FastAPI]
+                AuthDB[(PostgreSQL)]
+                Authorize --> AuthDB
+            end
+
+            subgraph FleetPod["[Pod] Fleet"]
+                direction TB
+                Fleet[FastAPI]
+                FleetDB[(PostgreSQL)]
+                Fleet --> FleetDB
+            end
+
+            subgraph GatewayPod["[Pod] Agent Gateway"]
+                direction TB
+                Gateway[FastAPI]
+                GatewayDB[(PostgreSQL)]
+                Gateway --> GatewayDB
+            end
+
+            subgraph MonitoringPod["[Pod] Monitoring"]
+                direction TB
+                Monitoring[FastAPI]
+                MonitoringDB[(TimescaleDB)]
+                Monitoring --> MonitoringDB
+            end
+
+        end
+
+        subgraph RedisPod["[Pod] Redis"]
+            Redis[(Redis)]
+        end
+
+        subgraph RabbitMQPod["[Pod] RabbitMQ"]
+            RabbitMQ[(RabbitMQ)]
+        end
+
+        subgraph ELKStack["[Environment] ELK Stack"]
+
+            direction LR
+
+            subgraph ElasticsearchPod["[Pod] Elasticsearch"]
+                Elasticsearch[(Elasticsearch)]
+            end
+
+            subgraph LogstashPod["[Pod] Logstash"]
+                Logstash[Logstash]
+            end
+
+            subgraph KibanaPod["[Pod] Kibana"]
+                Kibana[Kibana]
+            end
+
+            Logstash --> Elasticsearch
+            Kibana --> Elasticsearch
+
+        end
+
+    end
+
+end
+
+subgraph AgentHost["[Device] Удалённый сервер"]
+    Agent((FleetHub Agent))
+end
+
+Browser --> Frontend
+
+Frontend -->|/authorize/api| Authorize
+Frontend -->|/fleet/api| Fleet
+Frontend -->|/agent-gateway/api| Gateway
+Frontend -->|/monitoring/api| Monitoring
+
+Fleet -.->|JWT Check| Authorize
+Gateway -.->|JWT Check| Authorize
+Monitoring -.->|JWT Check| Authorize
+
+Gateway --> Redis
+Gateway --> RabbitMQ
+Monitoring --> RabbitMQ
+
+Agent <--> Gateway
+
+Authorize -->|Logs| Logstash
+Fleet -->|Logs| Logstash
+Gateway -->|Logs| Logstash
+Monitoring -->|Logs| Logstash
+
+%% Зеленый
+linkStyle 1 stroke:#16a34a,stroke-width:2px
+linkStyle 2 stroke:#16a34a,stroke-width:2px
+linkStyle 3 stroke:#16a34a,stroke-width:2px
+linkStyle 4 stroke:#16a34a,stroke-width:2px
+
+%% Оранжевый
+linkStyle 12 stroke:#f97316,stroke-width:2px
+linkStyle 13 stroke:#f97316,stroke-width:2px
+linkStyle 14 stroke:#f97316,stroke-width:2px
+
+%% Фиолетовый
+linkStyle 19 stroke:#9333ea,stroke-width:2px
+linkStyle 20 stroke:#9333ea,stroke-width:2px
+linkStyle 21 stroke:#9333ea,stroke-width:2px
+linkStyle 22 stroke:#9333ea,stroke-width:2px
+```
+
+### C4 (Container Layer)
+
+```mermaid
+flowchart LR
+
+User(("Пользователь"))
+
+subgraph FleetHub["FleetHub System"]
+
+    Frontend["Container<br/>Frontend<br/>React + TypeScript"]
+
+    Authorize["Container<br/>Authorize<br/>FastAPI"]
+
+    Fleet["Container<br/>Fleet<br/>FastAPI"]
+
+    Gateway["Container<br/>Agent Gateway<br/>FastAPI"]
+
+    Monitoring["Container<br/>Monitoring<br/>FastAPI"]
+
+
+    AuthDB[("Container<br/>Authorize Database<br/>PostgreSQL")]
+
+    FleetDB[("Container<br/>Fleet Database<br/>PostgreSQL")]
+
+    GatewayDB[("Container<br/>Agent Gateway Database<br/>PostgreSQL")]
+
+    MetricsDB[("Container<br/>Monitoring Database<br/>TimescaleDB")]
+
+
+    Redis["Container<br/>Redis<br/>Agent registration tokens"]
+
+    RabbitMQ["Container<br/>RabbitMQ<br/>Message Broker"]
+
+
+    ELK["Container<br/>Logging Platform<br/>Elasticsearch + Logstash + Kibana"]
+
+end
+
+
+Agent["External System<br/>FleetHub Agent"]
+
+
+User -->|"HTTPS"| Frontend
+
+
+Frontend -->|"REST API"| Authorize
+Frontend -->|"REST API"| Fleet
+Frontend -->|"REST API"| Gateway
+Frontend -->|"REST API"| Monitoring
+
+
+Fleet -->|"JWT validation"| Authorize
+Gateway -->|"JWT validation"| Authorize
+Monitoring -->|"JWT validation"| Authorize
+
+
+Authorize --> AuthDB
+
+Fleet --> FleetDB
+
+Gateway --> GatewayDB
+Gateway --> Redis
+Gateway --> RabbitMQ
+
+
+RabbitMQ --> Monitoring
+
+Monitoring --> MetricsDB
+
+
+Authorize -->|"Application logs"| ELK
+Fleet -->|"Application logs"| ELK
+Gateway -->|"Application logs"| ELK
+Monitoring -->|"Application logs"| ELK
+
+
+Agent -->|"Heartbeat / Metrics"| Gateway
+```

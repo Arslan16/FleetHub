@@ -433,3 +433,25 @@
 3. В сервисе `frontend` в `src.components` в компонентах `Overview`,`ServersFrame`,`SingleServerFrame`,`WorkFrameBase`,`DefaultButton`,`NavigateBar` применил общие `default` стили (См. пункт 2 в `Added`)
 4. В сервисе `frontend` изменил общий стиль на темный с сиреневым вместо белого с голубым
 
+---
+
+## 0.2.1 - 2026-08-07 (20:41)
+
+Полностью переработана документация по проекту
+
+### Added
+
+1. Добавлен файл `docs/DIAGRAMS.md` с описанием диаграмм
+2. Добавлен файл `docs/SYSTEM_REQUIREMENTS.md` с описанием системных требований к проекту
+
+### Changed
+
+1. Полностью переписан `docs/README.md`
+2. Полностью переписан `docs/SRS.md`
+3. Переделал `docs/env_example.md` в `docs/env.example`
+
+### Deleted
+
+1. Удален файл `docs/DevelopmentPlan.md`
+
+---
