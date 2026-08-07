@@ -475,3 +475,9 @@
 ### Added
 
 1. В `docs/README.md` добавлен раздел `Объяснение Makefile` с описанием действий таргетов из корневого Makefile
+
+### 0.2.6 - 2026-08-07 (23:00)
+
+### Added
+
+1. Добавил лицензию `PolyForm Noncommercial License 1.0.0` в `docs/LICENSE.md`
