@@ -480,4 +480,4 @@
 
 ### Added
 
-1. Добавил лицензию `PolyForm Noncommercial License 1.0.0` в `docs/LICENSE.md`
+1. Добавил лицензию `PolyForm Noncommercial License 1.0.0` в `docs/LICENSE`
