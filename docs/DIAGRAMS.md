@@ -12,7 +12,7 @@
 
 ### Диаграмма компонентов
 
-```Mermaid
+```mermaid
 flowchart TB
 
 User((Пользователь))
@@ -131,7 +131,7 @@ linkStyle 20 stroke:#9333ea,stroke-width:2px
 
 ### UseCase Диаграмма
 
-```Mermaid
+```mermaid
 flowchart LR
 
     User((Пользователь))
@@ -177,7 +177,7 @@ flowchart LR
 
 **Примечание:** Маршрутизируется всё через `Ingress(Nginx)`. Пользователь напрямую взаимодействует только с `Frontend`
 
-```Mermaid
+```mermaid
 flowchart TB
 
 subgraph Client["[Device] Клиентский компьютер"]
@@ -393,7 +393,7 @@ Agent -->|"Heartbeat / Metrics"| Gateway
 
 #### Agent-Gateway
 
-```Mermaid
+```mermaid
 erDiagram
 
     t_users {
@@ -426,7 +426,7 @@ erDiagram
 
 #### Authorize
 
-```Mermaid
+```mermaid
 erDiagram
 
     t_users {
@@ -441,7 +441,7 @@ erDiagram
 
 #### Fleet
 
-```Mermaid
+```mermaid
 erDiagram
 
     t_users {
@@ -470,7 +470,7 @@ erDiagram
 
 #### Monitoring
 
-```Mermaid
+```mermaid
 erDiagram
 
     t_users {
