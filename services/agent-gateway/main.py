@@ -17,7 +17,6 @@
 import asyncio
 import uvicorn
 
-from aiormq import AMQPConnectionError
 from asyncpg import CannotConnectNowError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -43,7 +42,11 @@ from config import (
 from models import Table
 from logger import logger
 from rmq_manager import RABBITMQ_MANAGER
-from utils import run_outbox_polling
+from utils import (
+    cancel_async_task,
+    run_outbox_polling,
+    run_try_rabbitmq_connection_loop
+)
 
 
 @asynccontextmanager
@@ -58,7 +61,6 @@ async def lifespan(app: FastAPI):
         app (FastAPI):
             Экземпляр запущенного приложения.
     """
-    polling_task: asyncio.Task | None = None
     while True:
         try:
             async with ASYNC_ENGINE.begin() as conn:
@@ -72,26 +74,14 @@ async def lifespan(app: FastAPI):
             logger.error(f"Не удалось подключиться к базе данных: {exc}")
             await asyncio.sleep(2)
 
-    while not RABBITMQ_MANAGER.is_available():
-        try:
-            await RABBITMQ_MANAGER.connect()
-        except AMQPConnectionError as exc:
-            logger.exception(exc)
-            await asyncio.sleep(2)
-
-    logger.info(f"{PROJECT_NAME} запущено!")
+    rabbitmq_connection_task: asyncio.Task = asyncio.create_task(run_try_rabbitmq_connection_loop())
     polling_task: asyncio.Task = asyncio.create_task(run_outbox_polling(RABBITMQ_MANAGER, 5))
 
+    logger.info(f"{PROJECT_NAME} запущено!")
     yield
 
-    if polling_task:
-        polling_task.cancel()
-
-        try:
-            await polling_task
-        except asyncio.CancelledError as exc:
-            logger.exception(exc)
-
+    await cancel_async_task(rabbitmq_connection_task)
+    await cancel_async_task(polling_task)
     await close_all_sessions()
     await ASYNC_ENGINE.dispose()
 

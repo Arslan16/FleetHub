@@ -18,7 +18,6 @@ import asyncio
 import uvicorn
 
 from asyncpg import CannotConnectNowError
-from aiormq import AMQPConnectionError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,7 +41,7 @@ from config import (
 )
 from models import Table
 from logger import logger
-from rmq_manager import RABBITMQ_MANAGER
+from utils import run_try_rabbitmq_connection_loop, cancel_async_task
 
 
 @asynccontextmanager
@@ -60,27 +59,22 @@ async def lifespan(app: FastAPI):
     while True:
         try:
             async with ASYNC_ENGINE.begin() as conn:
-                await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb"))
+                await conn.execute(text("SELECT 1"))
                 await conn.run_sync(Table.metadata.create_all)
 
             logger.info("Подключение к базе данных успешно!")
             break
 
         except (OperationalError, OSError, CannotConnectNowError) as exc:
-            logger.exception(exc)
+            logger.error(f"Не удалось подключиться к базе данных: {exc}")
             await asyncio.sleep(2)
 
-    while not RABBITMQ_MANAGER.is_available():
-        try:
-            await RABBITMQ_MANAGER.connect()
-        except AMQPConnectionError as exc:
-            logger.exception(exc)
-            await asyncio.sleep(2)
+    rabbitmq_connection_task: asyncio.Task = asyncio.create_task(run_try_rabbitmq_connection_loop())
 
     logger.info(f"{PROJECT_NAME} запущено!")
-
     yield
 
+    await cancel_async_task(rabbitmq_connection_task)
     await close_all_sessions()
     await ASYNC_ENGINE.dispose()
 

@@ -95,7 +95,7 @@ class UpdateServer(BaseModel):
     ipv6: str
     """IPv6 адрес сервера."""
 
-    agent_id: str | None
+    agent_id: str | None = None
     """Идентификатор агента, связанного с сервером."""
 
 

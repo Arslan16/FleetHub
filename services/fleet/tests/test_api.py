@@ -9,7 +9,7 @@ from starlette import status
 from main import app
 from dependencies import async_session_generator, authenticate_user
 from models import Table
-from schemas import server_model_json, UserContext, Server
+from schemas import server_model_json, UserContext, Server, UpdateServer
 
 from .factories import (
     my_hypothesis_settings,
@@ -91,3 +91,44 @@ async def test_create_server_post_handler(ac: AsyncClient, server: Server):
         }
     )
     assert response.status_code == status.HTTP_200_OK
+
+
+@pytest.mark.asyncio
+@given(server=server_factory)
+@settings(**my_hypothesis_settings)
+async def test_update_server_post_handler(ac: AsyncClient, server: Server):
+    async with engine.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
+
+    response = await ac.post(
+        "/create",
+        json=server.model_dump()
+    )
+    assert response.status_code == status.HTTP_200_OK
+    assert "id" in response.json()
+    server_id: int = response.json()['id']
+
+    another_server = UpdateServer(
+        id=server_id,
+        domain=f"updated.{server.domain}",
+        ipv4="192.0.2.1",
+        ipv6="2001:db8::1",
+        agent_id=server.agent_id
+    )
+    response = await ac.post(
+        "/update",
+        json=another_server.model_dump()
+    )
+    assert response.status_code == status.HTTP_200_OK
+    
+    response = await ac.post(
+        "/get-full-info",
+        json={
+            "id": server_id
+        }
+    )
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()['server']['ipv4'] == another_server.ipv4
+    assert response.json()['server']['domain'] == another_server.domain
+

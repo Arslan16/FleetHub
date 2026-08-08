@@ -4,11 +4,12 @@
 import asyncio
 import uuid
 
+from aiormq import AMQPConnectionError
 from config import OUTBOX_ASYNC_SESSIONMAKER
 from database_utils import OutboxManager
 from logger import logger
 from models import OutboxTable
-from rmq_manager import RabbitMQManager
+from rmq_manager import RabbitMQManager, RABBITMQ_MANAGER
 
 
 def generate_token_redis_key(
@@ -39,10 +40,46 @@ def generate_agent_uuid() -> str:
     return uuid.uuid4().hex
 
 
+async def run_try_rabbitmq_connection_loop():
+    """
+    Ожидает доступность RabbitMQ и выполняет повторные попытки подключения.
+
+    При недоступности RabbitMQ функция циклически вызывает метод подключения
+    менеджера RabbitMQ с интервалом в 2 секунды до тех пор, пока соединение
+    не будет установлено.
+
+    Raises:
+        AMQPConnectionError: Перехватывается внутри функции. Ошибка
+            логируется, после чего выполняется повторная попытка подключения.
+    """
+    while not RABBITMQ_MANAGER.is_available():
+        try:
+            await RABBITMQ_MANAGER.connect()
+        except AMQPConnectionError as exc:
+            logger.exception(exc)
+            await asyncio.sleep(2)
+
+
 async def run_outbox_polling(
     rmq_manager: RabbitMQManager,
     time_delay: int
 ):
+    """
+    Запускает фоновый цикл обработки сообщений Outbox.\n\n
+
+    Периодически получает из базы данных до 100 необработанных сообщений,\n
+    отправляет их в RabbitMQ и удаляет из Outbox только успешно отправленные\n
+    сообщения.\n
+    Ошибки, возникшие во время обработки сообщений, перехватываются\n
+    и записываются в лог. После каждой итерации, включая итерацию\n
+    с ошибкой, выполнение приостанавливается на `time_delay` секунд.\n
+
+    Args:
+        rmq_manager (RabbitMQManager):
+            Менеджер для проверки доступности RabbitMQ и отправки сообщений.
+        time_delay (int):
+            Задержка в секундах между итерациями обработки Outbox.
+    """
     while True:
         try:
             async with OUTBOX_ASYNC_SESSIONMAKER() as session:
@@ -64,6 +101,26 @@ async def run_outbox_polling(
             logger.exception(exc)
         finally:
             await asyncio.sleep(time_delay)
+
+
+async def cancel_async_task(task: asyncio.Task | None):
+    """
+    Отменяет переданную асинхронную задачу и ожидает её завершения.\n
+    Штатная ошибка `asyncio.CancelledError`, возникающая в результате\n
+    отмены задачи, перехватывается и выводится в стандартный вывод.\n
+
+    Args:
+        task (asyncio.Task | None):
+            Асинхронная задача, которую необходимо отменить. Если передано
+            значение `None` или объект, не являющийся `asyncio.Task`, функция
+            ничего не выполняет.
+    """
+    if isinstance(task, asyncio.Task):
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError as exc:
+            print(exc)
 
 
 __all__: list[str] = [

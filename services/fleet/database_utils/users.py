@@ -44,7 +44,7 @@ class UsersManager:
     async def get_user_ids_by_status(
         self,
         role: UserContext.UserRoles
-    ) -> list[str]:
+    ) -> list[int]:
         """
         Возвращает список идентификаторов пользователей по их статусу
 

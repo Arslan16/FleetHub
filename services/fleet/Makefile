@@ -4,7 +4,7 @@ POSTGRES_CONTAINER = fleet_test_database
 POSTGRES_IMAGE = postgres:15.17
 
 DB_HOST = localhost
-DB_PORT = 5434
+DB_PORT = 5532
 DB_NAME = fleet_test_database
 DB_USER = postgres
 DB_PASSWORD = postgres

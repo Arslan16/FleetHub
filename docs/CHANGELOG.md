@@ -517,3 +517,24 @@
 ### Changed
 
 1. В `Makefile` в таргете `count` добавил подсчет `md` файлов
+
+---
+
+## 0.2.9 - 2026-08-09 (00:54)
+
+Для сервиса `fleet` довел `coverage` тестов до 83%
+В сервисах `agent-gateway` и `monitoring` вынес ожидание подключения к rabbitmq в отдельный task не блокирующий lifespan
+
+### Added
+
+1. В сервисе `fleet` в `tests` добавил `test_dependencies.py`
+2. В сервисе `fleet` в `tests.test_api` добавил тест `test_update_server_post_handler`
+3. В сервисах `agent-gateway` и `monitoring` в `utils` создал функцию `cancel_async_task` (отмена и await асинхронной `Task`)
+
+### Changed
+
+1. В сервисах `agent-gateway` и `monitoring` вынес ожидание подключения к rabbitmq в отдельную функцию `run_try_rabbitmq_connection_loop` и в `lifespan` стал запускать через `asyncio.create_task`
+
+### Fixed
+
+1. В сервисе `fleet` в `database_utils.users` у функции `get_user_ids_by_status` исправил анотацию `-> list[str]` на `-> list[int]`
