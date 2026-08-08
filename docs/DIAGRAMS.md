@@ -151,9 +151,10 @@ flowchart LR
         UC7([Удаление информации о сервере])
 
         UC8([Создание авторизационного токена для агента])
-        UC9([Передача heartbeat])
+        UC9([ Отзыв авторизационного токена агента ])
 
         Registration([Регистрация])
+        UC10([Передача heartbeat])
 
     end
 
@@ -165,10 +166,11 @@ flowchart LR
     User --- UC6
     User --- UC7
     User --- UC8
+    User --- UC9
     User --- Registration
 
     Agent --- Registration
-    Agent --- UC9
+    Agent --- UC10
 
     User ~~~ Agent
 ```
@@ -406,6 +408,7 @@ erDiagram
         bigint id PK
         uuid token UK
         bigint server_id UK
+        bigint user_id
         timestamp created_at
     }
 

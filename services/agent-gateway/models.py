@@ -64,8 +64,9 @@ class AgentTable(Table):
     __tablename__: str = "t_agents"
 
     id: Mapped[int] = mapped_column(BigInteger,autoincrement=True, primary_key=True)
-    token: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), unique=True)
-    server_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    token: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), unique=True, nullable=False)
+    user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    server_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 

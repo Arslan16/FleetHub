@@ -58,6 +58,9 @@ k8s-delete-pod:
 k8s-delete-deployment:
 	kubectl delete deployment $(filter-out $@,$(MAKECMDGOALS)) -n fleethub
 
+k8s-exec:
+	kubectl exec -n fleethub -it $(filter-out $@,$(MAKECMDGOALS)) -- sh
+
 k8s-full-clear:
 	-kubectl delete namespace fleethub
 

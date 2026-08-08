@@ -121,6 +121,52 @@ async def generate_token_get_handler(
     )
 
 
+@api_rt.post("/get-token")
+async def get_token_post_handler(
+    request: Request,
+    data: ServerId,
+    user: UserContext = Depends(authenticate_user),
+    manager: AgentManager = Depends(get_agent_manager)
+):
+    """
+    Извлекает существующий токен из бд если он существует
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        data (ServerId): Идентификатор сервера для которого запрашивается токен
+        user (UserContext): Информация о текущем авторизованном пользователе
+        manager (AgentManager): Менеджер агентов для получения токена из базы данных
+
+    Returns:
+        JSONResponse:
+            - 200 c ключами `ok` и `token` - в случае если токен найден в бд
+            - 404 с ключами `ok` и `error` - в случае если токен не найден в бд
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "server_id": data.id,
+        "user_id": user.id
+    }
+    logger.info("Запрос на получение существующего токена агент", log_data)
+    agent: AgentTable | None = await manager.get_agent_by_server_id(data.id)
+    if agent is not None:
+        logger.info("Отправлен существующий токен агента", log_data)
+        return JSONResponse(
+            {
+                "ok": True,
+                "token": agent.token.hex
+            },
+            status_code=status.HTTP_200_OK
+        )
+    return JSONResponse(
+        {
+            "ok": False,
+            "error": "agent not found!"
+        },
+        status_code=status.HTTP_404_NOT_FOUND
+    )
+
+
 @api_rt.post("/register")
 async def register_agent_post_handler(
     request: Request,
@@ -161,7 +207,7 @@ async def register_agent_post_handler(
         try:
             server_data: ServerUserInfo = ServerUserInfo.model_validate_json(raw_server_data)
             if not await manager.is_agent_exists(server_data.server_id, data.token):
-                agent_id: int | None = await manager.create_agent(data.token, server_data.server_id)
+                agent_id: int | None = await manager.create_agent(data.token, server_data.server_id, server_data.user_id)
                 if agent_id is not None:
                     logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
                     await redis.delete(data.token)
@@ -256,6 +302,61 @@ async def heartbeat_post_handler(
             "ok": True
         },
         status_code=status.HTTP_200_OK
+    )
+
+
+@api_rt.post("/revoke-token")
+async def revoke_token_post_handler(
+    request: Request,
+    data: ServerId,
+    user: UserContext = Depends(authenticate_user),
+    manager: AgentManager = Depends(get_agent_manager)
+) -> JSONResponse:
+    """
+    Удаляет токен из базы данных, делая невозможность авторизацию агента
+
+    Args:
+        request (Request): Текущий HTTP запрос.
+        data (ServerId): Идентификатор сервера, для которого создается токен.
+        user (UserContext): Информация о текущем авторизованном пользователе.
+        manager (AgentManager): Менеджер агентов для проверки существующих токенов.        
+
+    Returns:
+        JSONResponse:
+
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "server_id": data.id,
+        "user_id": user.id
+    }
+    logger.info("Запрос на отзыв токена", log_data)
+    if await manager.is_user_agent_owner(data.id, user.id):
+        result: bool = await manager.revoke_agent_by_server_id(data.id, user.id)
+        if result is True:
+            logger.info("Агент удален! Токен отозван", log_data)
+            return JSONResponse(
+                {
+                    "ok": True
+                },
+                status_code=status.HTTP_200_OK
+            )
+        else:
+            logger.error("Ошибка! Удалить агента и отозвать токен не удалось!", log_data)
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "error": "Enternal Server Error"
+                },
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    logger.error("Пользователь не является хозяином агента", log_data)
+    return JSONResponse(
+        {
+            "ok": False,
+            "error": "User Is Mot Agent Owner"
+        },
+        status_code=status.HTTP_403_FORBIDDEN
     )
 
 

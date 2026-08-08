@@ -27,7 +27,7 @@
 1. Структура таблицы `t_servers` (`hostname` -> `domain`, `ipv4_adress` -> `ipv4`, `ipv6_adress` -> `ipv6`, добавил столбец `user_id`)
 
 ---
-7
+
 ## 0.0.3 - 2026-07-13 (23:49)
 
 ### Added
@@ -464,20 +464,48 @@
 
 1. В `docs/DIAGRAMS.md` добавлены `ER-Диаграммы` базы данных каждого сервиса
 
+---
+
 ## 0.2.4 - 2026-08-07 (21:31)
 
 ### Fixed
 
 1. В `docs/DIAGRAMS.md` переименовал `Mermaid` в `mermaid` тк не работало корректное отображение на `gitverse.ru`
 
-### 0.2.5 - 2026-08-07 (22:10)
+---
+
+## 0.2.5 - 2026-08-07 (22:10)
 
 ### Added
 
 1. В `docs/README.md` добавлен раздел `Объяснение Makefile` с описанием действий таргетов из корневого Makefile
 
-### 0.2.6 - 2026-08-07 (23:00)
+---
+
+## 0.2.6 - 2026-08-07 (23:00)
 
 ### Added
 
 1. Добавил лицензию `PolyForm Noncommercial License 1.0.0` в `docs/LICENSE`
+
+---
+
+## 0.2.7 - 2026-08-08 (20:58)
+
+Реализовал возможность отзыва токена агента
+
+### Added
+
+1. В сервисе `agent-gateway` в `database_utils.agents` добавил функции `get_agent_by_server_id`, `is_user_agent_owner`, `revoke_agent_by_server_id`
+2. В сервисе `agent-gateway` в `api` добавил эндпоинты `/get-token` и `/revoke-token` для получения и отзыва существующего токена
+3. В сервисе `frontend` в `src.api.agent-gateway` соответственно добавил функции `sendGetTokenRequest` и `sendRevokeTokenRequest` для получения и отзыва существующего токена
+4. В сервисе `frontend` в `src.components.workframe.single_server.overview` добавил boolean `state` `agentHasToken`
+5. В сервисе `frontend` в `src.components.workframe.single_server.overview` добавил функцию `onRevokeAgentToken` и `useEffect` с запросом на получение существующего токена агента
+6. В `Makefile` добавил таргет `k8s-exec` для возможности быстро открывать терминал внутри пода
+7. В `docs/DIAGRAMS.md` в `UseCase` диаграмме добавил "Отзыв авторизационного токена агента"
+
+### Changed
+
+1. В сервисе `agent-gateway` в `database_utils.agents` в `create_agent` добавил входящий аргумент `user_id`
+2. В сервисе `agent-gateway` в `models` таблице `t_agents` добавил поле `user_id` (Изм. таблица и в `docs/DIAGRAMS.md`)
+3. В сервисе `frontend` в `src.components.workframe.single_server.overview` сделал условным появление кнопки "Сгенерировать авторизационный токен агента" от `state` `agentHasToken`
