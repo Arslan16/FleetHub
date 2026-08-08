@@ -509,3 +509,11 @@
 1. В сервисе `agent-gateway` в `database_utils.agents` в `create_agent` добавил входящий аргумент `user_id`
 2. В сервисе `agent-gateway` в `models` таблице `t_agents` добавил поле `user_id` (Изм. таблица и в `docs/DIAGRAMS.md`)
 3. В сервисе `frontend` в `src.components.workframe.single_server.overview` сделал условным появление кнопки "Сгенерировать авторизационный токен агента" от `state` `agentHasToken`
+
+---
+
+## 0.2.8 - 2026-08-08 (21:16)
+
+### Changed
+
+1. В `Makefile` в таргете `count` добавил подсчет `md` файлов

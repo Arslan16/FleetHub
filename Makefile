@@ -6,7 +6,7 @@ tree:
 	tree -I .git -I .venv -I node_modules -I __pycache__
 
 count:
-	cloc . --include-ext=py,ts,tsx,go,yaml --exclude-dir=.venv,.env,__pycache__,.git,node_modules
+	cloc . --include-ext=py,ts,tsx,go,yaml,md --exclude-dir=.venv,.env,__pycache__,.git,node_modules
 
 ruff-check:
 	uv run ruff check
