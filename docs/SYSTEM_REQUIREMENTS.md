@@ -100,3 +100,96 @@
 
     - разрешено внутреннее сетевое взаимодействие Kubernetes Pod Network;
     - открыт доступ к Ingress Controller;
+
+
+## Ubuntu Quick Install
+
+### Curl
+
+```sh
+sudo apt install curl
+```
+
+### Make
+
+```sh
+sudo apt install make
+```
+
+### Minikube
+
+```sh
+curl -Lo minikube https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64 \
+  && chmod +x minikube
+
+sudo mv minikube /usr/local/bin
+
+minikube start --driver=docker
+```
+
+### Docker (Copied from docs.docker.com)
+
+```sh
+# Add Docker's official GPG key:
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+# Add the repository to Apt sources:
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+### Skaffold
+
+```sh
+curl -Lo skaffold https://storage.googleapis.com/skaffold/releases/latest/skaffold-linux-amd64 && sudo install skaffold /usr/local/bin/
+```
+
+### Ingress
+
+```sh
+minikube addons enable ingress
+```
+
+### DNS Resolve
+
+**Примечание:** `192.168.49.2` адрес от `minikube ip` используйте другой адрес от `minikube` в случае необходимости
+
+```
+192.168.49.2 fleethub.local
+```
+
+### Development
+
+**Uv Manager**
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+В корне проекта(Установка python зависимостей):
+```sh
+uv sync
+```
+
+```sh
+sudo apt install npm
+```
+
+В папке `services/frontend` (Установка nodejs зависимостей):
+
+```sh
+npm install
+```

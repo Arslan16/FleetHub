@@ -538,3 +538,11 @@
 ### Fixed
 
 1. В сервисе `fleet` в `database_utils.users` у функции `get_user_ids_by_status` исправил анотацию `-> list[str]` на `-> list[int]`
+
+---
+
+## 0.2.10 - 2026-08-10 (13:24)
+
+### Added
+
+1. В `docs/SYSTEM_REQUIREMENTS.md` добавил блок `Ubuntu Quick Install` с описанием команд для установки зависимостей
