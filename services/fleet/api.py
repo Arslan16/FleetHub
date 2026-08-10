@@ -351,6 +351,51 @@ async def delete_server_post_handler(
     )
 
 
+@api_rt.post("/check-ownership")
+async def check_ownership_post_handler(
+    request: Request,
+    data: ServerId,
+    user: UserContext = Depends(authenticate_user),
+    manager: ServersManager = Depends(get_servers_manager)
+) -> JSONResponse:
+    """
+    Эндпоинт для проверки является ли пользователь владельцем конкретного сервера
+
+    Args:
+        request (Request): Текущий HTTP запрос
+        data (ServerId): Идентификатор сервера, который нужно удалить
+        user (UserContext): Информация о пользователе
+        manager (ServersManager): Менеджер для управления таблицей серверов в бд
+
+    Returns:
+        response (JSONResponse):
+            - 200 `ok`: `True` Пользователь является владельцем
+            - 403 `ok`: `False` плюс ключ `detail`. Пользователь не является владельцем сервера
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "user_id": user.id,
+        "server_id": data.id
+    }
+    logger.info("Запрос на проверку владения пользователем сервера", log_data)
+    if await manager.is_user_server_owner(user.id, data.id):
+        logger.info("Пользователь владеет сервером", log_data)
+        return JSONResponse(
+            {
+                "ok": True
+            },
+            status_code=status.HTTP_200_OK
+        )
+    logger.info("Пользователь не является владельцем сервера", log_data)
+    return JSONResponse(
+        {
+            "ok": False,
+            "detail": "Forbidden"
+        },
+        status_code=status.HTTP_403_FORBIDDEN
+    )
+
+
 __all__: list[str] = [
     "api_rt"
 ]

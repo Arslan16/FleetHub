@@ -1,23 +1,14 @@
 import pytest
-import pytest_asyncio
 import httpx
 
 from fastapi import HTTPException
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from database_utils import UsersManager
-from dependencies import async_session_generator, authenticate_user
-from main import app
+from dependencies import authenticate_user
 from models import Table
 from schemas import UserContext
-
-
-from .factories import (
-    engine,
-    test_async_session_maker
-)
 
 
 @pytest.mark.asyncio
@@ -59,21 +50,23 @@ async def test_authenticate_unsuccessful(monkeypatch):
     with pytest.raises(HTTPException) as exc_info:
         await authenticate_user(MockRequest)
 
-    assert exc_info.value.status_code == 401
+    assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
     assert exc_info.value.detail == "Authentication failed"
 
 
 @pytest.mark.asyncio
 async def test_get_user_ids_by_status():
-    async with engine.begin() as conn:
+    async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
 
-    async with test_async_session_maker() as session:
+    async with FASTAPI_ASYNC_SESSIONMAKER() as session:
         manager = UsersManager(session)
-        await manager.upsert_user(1, "client")
-        await manager.upsert_user(2, "client")
+        first_user_id: int = 1
+        second_user_id: int = 2
+        await manager.upsert_user(first_user_id, "client")
+        await manager.upsert_user(second_user_id, "client")
         await session.commit()
         user_ids = await manager.get_user_ids_by_status(UserContext.UserRoles.client)
-        assert 1 in user_ids
-        assert 2 in user_ids
+        assert first_user_id in user_ids
+        assert second_user_id in user_ids

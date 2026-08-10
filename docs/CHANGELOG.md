@@ -546,3 +546,27 @@
 ### Added
 
 1. В `docs/SYSTEM_REQUIREMENTS.md` добавил блок `Ubuntu Quick Install` с описанием команд для установки зависимостей
+
+---
+
+## 0.2.11 - 2026-08-11 (02:10)
+
+Написал тесты для `agent-gateway`. Добавил проверку владения пользователем сервера для agent-gateway
+
+### Added
+
+1. В `Makefile` добавил таргет `test-all` для запуска тестов для всех python сервисов
+2. В сервисе `agent-gateway` добавил тесты в папке `services.agent-gateway.tests` и `Makefile` для их запуска
+3. В сервисе `agent-gateway` добавил зависимость `check_server_ownership` для проверки владения пользователем сервера
+4. В сервисе `agent-gateway` в `config` добавил переменную `FLEET_SERVICE_URL`
+5. В сервисе `fleet` добавил эндпоинт `/check-ownership` для проверки владения пользователем сервера
+
+### Changed
+
+1. Во всех python сервисах в `tests` убрал тестовый `engine` и `test_async_sessionmaker`. В место них начал использовать движок и sessionmaker из `config` 
+
+### Fixed
+
+1. В сервисе `monitoring` в `models` в `__all__` исправил `MetricTable` на `MetricsTable`
+
+---

@@ -4,7 +4,7 @@ POSTGRES_CONTAINER = authorize_test_db
 POSTGRES_IMAGE = postgres:15.17
 
 DB_HOST = localhost
-DB_PORT = 5433
+DB_PORT = 5536
 DB_NAME = authorize_test_db
 DB_USER = postgres
 DB_PASSWORD = postgres

@@ -35,7 +35,8 @@ from dependencies import (
     get_agent_manager,
     get_redis,
     get_rabbitmq_manager,
-    get_outbox_manager
+    get_outbox_manager,
+    check_server_ownership
 )
 from logger import logger
 from models import AgentTable
@@ -53,7 +54,7 @@ api_rt: APIRouter = APIRouter(prefix="/api")
 "Роутер отвечающий за API сервиса агентов. CRUD операции + регистрацию"
 
 
-@api_rt.post("/gen-token")
+@api_rt.post("/gen-token", dependencies=[Depends(check_server_ownership)])
 async def generate_token_get_handler(
     request: Request,
     data: ServerId,
@@ -121,7 +122,94 @@ async def generate_token_get_handler(
     )
 
 
-@api_rt.post("/get-token")
+@api_rt.post("/register")
+async def register_agent_post_handler(
+    request: Request,
+    data: RegisterAgent,
+    redis: Redis = Depends(get_redis),
+    manager: AgentManager = Depends(get_agent_manager)
+) -> JSONResponse:
+    """
+    Регистрирует новый агент в системе по переданному регистрационному токену.
+
+    Получает данные пользователя и сервера, связанные с токеном в Redis,
+    создает запись агента в базе данных и удаляет использованный токен
+    после успешной регистрации.
+
+    Args:
+        request (Request): Текущий HTTP запрос.
+        data (RegisterAgent): Данные регистрации агента, содержащие токен.
+        user (UserContext): Информация о текущем авторизованном пользователе.
+        redis (Redis): Клиент Redis для получения и удаления временных данных регистрации.
+        manager (AgentManager): Менеджер агентов для создания записи в базе данных.
+
+    Returns:
+        JSONResponse:
+            Ответ с результатом регистрации агента:
+                - ok=True если агент успешно зарегистрирован.
+                - ok=False и описание ошибки если токен недействителен или регистрация не выполнена.
+            Коды:
+                - 200: `OK` агент зарегестрирован
+                - 401: Данные о пользователе и сервере не обнаружены. У токена истек срок действия
+                - 409: Агент с такими данными уже существует
+                - 500: Ошибка которая возникла при попытке создать запись в бд об агенте
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request)
+    }
+    raw_server_data: bytes | str | None = await redis.get(data.token)
+    if isinstance(raw_server_data, str):
+        try:
+            server_data: ServerUserInfo = ServerUserInfo.model_validate_json(raw_server_data)
+            if not await manager.is_agent_exists(server_data.server_id, data.token):
+                agent_id: int | None = await manager.create_agent(
+                    token=data.token,
+                    server_id=server_data.server_id,
+                    user_id=server_data.user_id
+                )
+                if agent_id is not None:
+                    logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
+                    await redis.delete(data.token)
+                    await redis.delete(generate_token_redis_key(server_data.user_id, server_data.server_id))
+                    return JSONResponse({"ok": True}, status_code=status.HTTP_200_OK)
+                else:
+                    logger.error("Агента зарегистрировать не удалось!", log_data)
+                    return JSONResponse(
+                        {
+                            "ok": False,
+                            "error": "Enternal server error"
+                        },
+                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+                    )
+            else:
+                logger.error("Агент уже существует!", log_data)
+                return JSONResponse(
+                    {
+                        "ok": False,
+                        "error": "Agent already exists"
+                    },
+                    status_code=status.HTTP_409_CONFLICT
+                )
+        except ValidationError as exc:
+            logger.exception(exc)
+
+    logger.error(
+        "Не удалось получить информацию о пользователе и сервере по токену!",
+        {
+            **log_data,
+            "data_is_none": not bool(raw_server_data)
+        }
+    )
+    return JSONResponse(
+        {
+            "ok": False,
+            "error": "Token undefined or expired"
+        },
+        status_code=status.HTTP_401_UNAUTHORIZED
+    )
+
+
+@api_rt.post("/get-token", dependencies=[Depends(check_server_ownership)])
 async def get_token_post_handler(
     request: Request,
     data: ServerId,
@@ -164,89 +252,6 @@ async def get_token_post_handler(
             "error": "agent not found!"
         },
         status_code=status.HTTP_404_NOT_FOUND
-    )
-
-
-@api_rt.post("/register")
-async def register_agent_post_handler(
-    request: Request,
-    data: RegisterAgent,
-    redis: Redis = Depends(get_redis),
-    manager: AgentManager = Depends(get_agent_manager)
-) -> JSONResponse:
-    """
-    Регистрирует новый агент в системе по переданному регистрационному токену.
-
-    Получает данные пользователя и сервера, связанные с токеном в Redis,
-    создает запись агента в базе данных и удаляет использованный токен
-    после успешной регистрации.
-
-    Args:
-        request (Request): Текущий HTTP запрос.
-        data (RegisterAgent): Данные регистрации агента, содержащие токен.
-        user (UserContext): Информация о текущем авторизованном пользователе.
-        redis (Redis): Клиент Redis для получения и удаления временных данных регистрации.
-        manager (AgentManager): Менеджер агентов для создания записи в базе данных.
-
-    Returns:
-        JSONResponse:
-            Ответ с результатом регистрации агента:
-                - ok=True если агент успешно зарегистрирован.
-                - ok=False и описание ошибки если токен недействителен или регистрация не выполнена.
-            Коды:
-                - 200: `OK` агент зарегестрирован
-                - 401: Данные о пользователе и сервере не обнаружены. У токена истек срок действия
-                - 409: Агент с такими данными уже существует
-                - 500: Ошибка которая возникла при попытке создать запись в бд об агенте
-    """
-    log_data: dict = {
-        "request": logger.get_request_info(request)
-    }
-    raw_server_data: bytes | str | None = await redis.get(data.token)
-    if isinstance(raw_server_data, str):
-        try:
-            server_data: ServerUserInfo = ServerUserInfo.model_validate_json(raw_server_data)
-            if not await manager.is_agent_exists(server_data.server_id, data.token):
-                agent_id: int | None = await manager.create_agent(data.token, server_data.server_id, server_data.user_id)
-                if agent_id is not None:
-                    logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
-                    await redis.delete(data.token)
-                    await redis.delete(generate_token_redis_key(server_data.user_id, server_data.server_id))
-                    return JSONResponse({"ok": True}, status_code=status.HTTP_200_OK)
-                else:
-                    logger.error("Агента зарегистрировать не удалось!", log_data)
-                    return JSONResponse(
-                        {
-                            "ok": False,
-                            "error": "Enternal server error"
-                        },
-                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-                    )
-            else:
-                logger.error("Агент уже существует!", log_data)
-                return JSONResponse(
-                    {
-                        "ok": False,
-                        "error": "Agent already exists"
-                    },
-                    status_code=status.HTTP_409_CONFLICT
-                )
-        except ValidationError as exc:
-            logger.exception(exc)
-
-    logger.error(
-        "Не удалось получить информацию о пользователе и сервере по токену!",
-        {
-            **log_data,
-            "data_is_none": not bool(raw_server_data)
-        }
-    )
-    return JSONResponse(
-        {
-            "ok": False,
-            "error": "Token undefined or expired"
-        },
-        status_code=status.HTTP_401_UNAUTHORIZED
     )
 
 
@@ -305,7 +310,7 @@ async def heartbeat_post_handler(
     )
 
 
-@api_rt.post("/revoke-token")
+@api_rt.post("/revoke-token", dependencies=[Depends(check_server_ownership)])
 async def revoke_token_post_handler(
     request: Request,
     data: ServerId,
@@ -319,7 +324,7 @@ async def revoke_token_post_handler(
         request (Request): Текущий HTTP запрос.
         data (ServerId): Идентификатор сервера, для которого создается токен.
         user (UserContext): Информация о текущем авторизованном пользователе.
-        manager (AgentManager): Менеджер агентов для проверки существующих токенов.        
+        manager (AgentManager): Менеджер агентов для проверки существующих токенов.
 
     Returns:
         JSONResponse:

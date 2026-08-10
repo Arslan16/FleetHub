@@ -36,7 +36,7 @@ class UsersTable(Table):
     role: Mapped[str] = mapped_column(String, nullable=False)
 
 
-class MetricTable(Table):
+class MetricsTable(Table):
     __tablename__ = "t_metrics"
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)

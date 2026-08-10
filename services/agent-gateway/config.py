@@ -86,6 +86,9 @@ LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
 AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
 "Адрес сервиса авторизации для провекри jwt"
 
+FLEET_SERVICE_URL: str = os.getenv("FLEET_SERVICE_URL")
+"Адрес сервиса серверов"
+
 REDIS_HOST: str = os.getenv("REDIS_HOST")
 "Наименование хоста редиса"
 
@@ -109,6 +112,7 @@ __all__: list[str] = [
     "LOGSTASH_HOST",
     "LOGSTASH_PORT",
     "AUTHORIZE_SERVICE_URL",
+    "FLEET_SERVICE_URL",
     "REDIS_HOST",
     "REDIS_PORT",
     "REDIS"

@@ -244,25 +244,29 @@ docker compose up --build
 cp docs/env.example .env
 ```
 
+Также необходимо создать файл `.env.development` в `/services/frontend` ([Смотреть шаблон](../services/frontend/README.md)) 
+
 ### Kubernetes
 
 Запуск через Kubernetes использует Minikube.
 
 Перед первым запуском необходимо:
 
-1. Запустить Minikube:
+1. Создать файл `.env.production` в `/services/frontend` ([Смотреть шаблон](../services/frontend/README.md)) 
+
+2. Запустить Minikube:
 
 ```bash
 minikube start --driver=docker
 ```
 
-2. Включить необходимые `addons`
+3. Включить необходимые `addons`
 
 ```bash
 minikube addons enable ingress
 ```
 
-3. Запустить через `skaffold`
+4. Запустить через `skaffold`
 
 ```bash
 make k8s-start-dev

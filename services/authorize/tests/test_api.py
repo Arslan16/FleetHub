@@ -5,6 +5,7 @@ import pytest_asyncio
 from hypothesis import given, settings
 from httpx import ASGITransport, AsyncClient
 
+from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from main import app
 from database_utils import UsersManager
 from dependencies import async_session_generator
@@ -12,20 +13,24 @@ from models import Table
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
-from .factories import login_factory, my_hypothesis_settings, password_factory, engine, test_async_session_maker
+from .factories import (
+    login_factory,
+    my_hypothesis_settings,
+    password_factory
+)
 
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
-    async with engine.begin() as conn:
+    async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
 
-    async with test_async_session_maker() as session:
+    async with FASTAPI_ASYNC_SESSIONMAKER() as session:
         yield session
         await session.commit()
 
-    await engine.dispose()
+    await ASYNC_ENGINE.dispose()
 
 
 @pytest_asyncio.fixture(scope="function")
