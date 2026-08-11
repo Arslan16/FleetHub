@@ -39,7 +39,6 @@ from config import (
     PORT,
     limiter
 )
-from models import Table
 from logger import logger
 from rmq_manager import RABBITMQ_MANAGER
 from utils import register_callback_on_metrics_queue, cancel_async_task
@@ -61,7 +60,6 @@ async def lifespan(app: FastAPI):
         try:
             async with ASYNC_ENGINE.begin() as conn:
                 await conn.execute(text("SELECT 1"))
-                await conn.run_sync(Table.metadata.create_all)
 
             logger.info("Подключение к базе данных успешно!")
             break

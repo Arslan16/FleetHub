@@ -231,7 +231,7 @@ make docker-start
 Или
 
 ```bash
-docker compose up --build
+docker compose -f docker/compose.yaml up --build
 ```
 
 Все необходимые внешние Docker-образы будут загружены автоматически, а локальные образы FleetHub будут собраны при запуске. (Необходимо наличие `.env` файла в корне проекта!)
@@ -244,7 +244,7 @@ docker compose up --build
 cp docs/env.example .env
 ```
 
-Также необходимо создать файл `.env.development` в `/services/frontend` ([Смотреть шаблон](../services/frontend/README.md)) 
+Также необходимо создать файл `.env` в `/services/frontend` ([Смотреть шаблон](../services/frontend/README.md)) 
 
 ### Kubernetes
 
@@ -252,7 +252,7 @@ cp docs/env.example .env
 
 Перед первым запуском необходимо:
 
-1. Создать файл `.env.production` в `/services/frontend` ([Смотреть шаблон](../services/frontend/README.md)) 
+1. Создать файл `.env` в `/services/frontend` ([Смотреть шаблон](../services/frontend/README.md)) 
 
 2. Запустить Minikube:
 

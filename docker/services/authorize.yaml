@@ -1,0 +1,72 @@
+services:
+  authorize-postgres:
+    image: postgres:17
+    container_name: authorize-postgres
+    environment:
+      POSTGRES_DB: ${AUTHORIZE_DB_NAME}
+      POSTGRES_USER: ${AUTHORIZE_DB_USER}
+      POSTGRES_PASSWORD: ${AUTHORIZE_DB_PASSWORD}
+    ports:
+      - "${AUTHORIZE_DB_PORT}:5432"
+    volumes:
+      - authorize_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${AUTHORIZE_DB_USER} -d ${AUTHORIZE_DB_NAME}
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  authorize-migration:
+    image: fleethub/authorize:latest
+    build:
+      context: ../../services/authorize
+      dockerfile: Dockerfile
+    container_name: authorize-migration
+    depends_on:
+      authorize-postgres:
+        condition: service_healthy
+    command: uv run alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${AUTHORIZE_DB_USER}:${AUTHORIZE_DB_PASSWORD}@authorize-postgres:5432/${AUTHORIZE_DB_NAME}
+    networks:
+      - backend
+
+  authorize:
+    image: fleethub/authorize:latest
+    build:
+      context: ../../services/authorize
+      dockerfile: Dockerfile
+    container_name: authorize
+    depends_on:
+      authorize-postgres:
+        condition: service_healthy
+      authorize-migration:
+        condition: service_completed_successfully
+      logstash:
+        condition: service_started
+    environment:
+      DB_HOST: authorize-postgres
+      DB_PORT: 5432
+      DB_NAME: ${AUTHORIZE_DB_NAME}
+      DB_USER: ${AUTHORIZE_DB_USER}
+      DB_PASSWORD: ${AUTHORIZE_DB_PASSWORD}
+      APP_HOST: ${AUTHORIZE_APP_HOST}
+      APP_PORT: ${AUTHORIZE_APP_PORT}
+      LOGSTASH_HOST: logstash_fleethub
+      LOGSTASH_PORT: ${LOGSTASH_PORT}
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      JWT_EXP_TIME: ${JWT_EXP_TIME}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "${AUTHORIZE_APP_PORT}:${AUTHORIZE_APP_PORT}"
+    restart: unless-stopped
+    networks:
+      - backend
+
+volumes:
+  authorize_postgres_data:

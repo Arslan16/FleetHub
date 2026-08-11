@@ -15,16 +15,16 @@ ruff-fix:
 	uv run ruff check --fix
 
 docker-stop:
-	docker compose down
+	docker compose -f docker/compose.yaml down
 
 docker-start: docker-stop
-	docker compose up --build
+	docker compose -f docker/compose.yaml up --build
 
 docker-start-daemon: docker-stop
-	docker compose up --build -d
+	docker compose -f docker/compose.yaml up --build -d
 
 docker-restart:
-	docker compose up --build -d $(filter-out $@,$(MAKECMDGOALS))
+	docker compose -f docker/compose.yaml up --build -d $(filter-out $@,$(MAKECMDGOALS))
 
 k8s-apply:
 	kubectl apply -f k8s/namespace.yaml

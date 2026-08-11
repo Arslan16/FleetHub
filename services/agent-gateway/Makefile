@@ -1,13 +1,14 @@
 .PHONY: tests test-db clean-db
 
 POSTGRES_CONTAINER = agent-gateway_test_database
-POSTGRES_IMAGE = postgres:15.17
+POSTGRES_IMAGE = postgres:17
 
 DB_HOST = localhost
 DB_PORT = 5534
 DB_NAME = agent-gateway_test_database
 DB_USER = postgres
 DB_PASSWORD = postgres
+DATABASE_URL = postgresql+asyncpg://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
 
 REDIS_CONTAINER = agent-gateway_test_redis
 REDIS_IMAGE = redis:8-alpine
@@ -84,3 +85,16 @@ tests-debug: test-db test-redis test-rabbitmq
 	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 	PYTHONPATH=. \
 	python -m debugpy --listen 5678 --wait-for-client -m pytest -v -s --cov=. --cov-report=term-missing --full-trace ./tests
+
+
+migration: test-db
+	@test -n "$(m)" || (echo "Ошибка: укажи m=\"...\"" && exit 1)
+	@echo "Накатываем существующие миграции..."
+	@DATABASE_URL="$(DATABASE_URL)" \
+		uv run --active alembic upgrade head
+	@echo "Генерируем миграцию: $(m)"
+	@DATABASE_URL="$(DATABASE_URL)" \
+		uv run --active alembic revision --autogenerate -m "$(m)"
+
+	-docker stop $(POSTGRES_CONTAINER) || true
+	-docker rm $(POSTGRES_CONTAINER) || true

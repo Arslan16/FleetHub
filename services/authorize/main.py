@@ -40,7 +40,6 @@ from config import (
     PROJECT_NAME,
     limiter
 )
-from models import Table
 from logger import logger
 
 
@@ -61,7 +60,6 @@ async def lifespan(app: FastAPI):
         try:
             async with ASYNC_ENGINE.begin() as conn:
                 await conn.execute(text("SELECT 1"))
-                await conn.run_sync(Table.metadata.create_all)
 
             logger.info("Подключение к базе данных успешно!")
             break

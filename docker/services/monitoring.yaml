@@ -1,0 +1,87 @@
+services:
+  monitoring-postgres:
+    image: timescale/timescaledb:2.28.3-pg17
+    container_name: monitoring-postgres
+    environment:
+      POSTGRES_DB: ${MONITORING_DB_NAME}
+      POSTGRES_USER: ${MONITORING_DB_USER}
+      POSTGRES_PASSWORD: ${MONITORING_DB_PASSWORD}
+    ports:
+      - "${MONITORING_DB_PORT}:5432"
+    volumes:
+      - monitoring_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${MONITORING_DB_USER} -d ${MONITORING_DB_NAME}
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  monitoring-migration:
+    image: fleethub/monitoring:latest
+    build:
+      context: ../../services/monitoring
+      dockerfile: Dockerfile
+    container_name: monitoring-migration
+    depends_on:
+      monitoring-postgres:
+        condition: service_healthy
+    command: uv run alembic upgrade head
+    environment:
+      DB_HOST: monitoring-postgres
+      DB_PORT: 5432
+      DB_NAME: ${MONITORING_DB_NAME}
+      DB_USER: ${MONITORING_DB_USER}
+      DB_PASSWORD: ${MONITORING_DB_PASSWORD}
+      DATABASE_URL: postgresql+asyncpg://${MONITORING_DB_USER}:${MONITORING_DB_PASSWORD}@monitoring-postgres:5432/${MONITORING_DB_NAME}
+    networks:
+      - backend
+
+  monitoring:
+    image: fleethub/monitoring:latest
+    build:
+      context: ../../services/monitoring
+      dockerfile: Dockerfile
+    container_name: monitoring
+    depends_on:
+      logstash:
+        condition: service_started
+      authorize:
+        condition: service_started
+      monitoring-postgres:
+        condition: service_healthy
+      monitoring-migration:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    environment:
+      DB_HOST: monitoring-postgres
+      DB_PORT: 5432
+      DB_NAME: ${MONITORING_DB_NAME}
+      DB_USER: ${MONITORING_DB_USER}
+      DB_PASSWORD: ${MONITORING_DB_PASSWORD}
+      APP_HOST: ${MONITORING_APP_HOST}
+      APP_PORT: ${MONITORING_APP_PORT}
+      LOGSTASH_HOST: logstash_fleethub
+      LOGSTASH_PORT: ${LOGSTASH_PORT}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    ports:
+      - "${MONITORING_APP_PORT}:${MONITORING_APP_PORT}"
+    restart: unless-stopped
+    networks:
+      - backend
+
+volumes:
+  monitoring_postgres_data:

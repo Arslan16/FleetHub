@@ -1,0 +1,83 @@
+services:
+  agent-gateway-postgres:
+    image: postgres:17
+    container_name: agent-gateway-postgres
+    environment:
+      POSTGRES_DB: ${AGENT_GATEWAY_DB_NAME}
+      POSTGRES_USER: ${AGENT_GATEWAY_DB_USER}
+      POSTGRES_PASSWORD: ${AGENT_GATEWAY_DB_PASSWORD}
+    ports:
+      - "${AGENT_GATEWAY_DB_PORT}:5432"
+    volumes:
+      - agent_gateway_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${AGENT_GATEWAY_DB_USER} -d ${AGENT_GATEWAY_DB_NAME}
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  agent-gateway-migration:
+    image: fleethub/agent-gateway:latest
+    build:
+      context: ../../services/agent-gateway
+      dockerfile: Dockerfile
+    container_name: agent-gateway-migration
+    depends_on:
+      agent-gateway-postgres:
+        condition: service_healthy
+    command: uv run alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${AGENT_GATEWAY_DB_USER}:${AGENT_GATEWAY_DB_PASSWORD}@agent-gateway-postgres:5432/${AGENT_GATEWAY_DB_NAME}
+    networks:
+      - backend
+
+  agent-gateway:
+    image: fleethub/agent-gateway:latest
+    build:
+      context: ../../services/agent-gateway
+      dockerfile: Dockerfile
+    container_name: agent-gateway
+    depends_on:
+      logstash:
+        condition: service_started
+      authorize:
+        condition: service_started
+      agent-gateway-postgres:
+        condition: service_healthy
+      agent-gateway-migration:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    environment:
+      DB_HOST: agent-gateway-postgres
+      DB_PORT: 5432
+      DB_NAME: ${AGENT_GATEWAY_DB_NAME}
+      DB_USER: ${AGENT_GATEWAY_DB_USER}
+      DB_PASSWORD: ${AGENT_GATEWAY_DB_PASSWORD}
+      APP_HOST: ${AGENT_GATEWAY_APP_HOST}
+      APP_PORT: ${AGENT_GATEWAY_APP_PORT}
+      LOGSTASH_HOST: logstash_fleethub
+      LOGSTASH_PORT: ${LOGSTASH_PORT}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      FLEET_SERVICE_URL: http://fleet:${FLEET_APP_PORT}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    ports:
+      - "${AGENT_GATEWAY_APP_PORT}:${AGENT_GATEWAY_APP_PORT}"
+    restart: unless-stopped
+    networks:
+      - backend
+
+volumes:
+  agent_gateway_postgres_data:

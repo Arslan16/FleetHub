@@ -1,0 +1,70 @@
+services:
+  fleet-postgres:
+    image: postgres:17
+    container_name: fleet-postgres
+    environment:
+      POSTGRES_DB: ${FLEET_DB_NAME}
+      POSTGRES_USER: ${FLEET_DB_USER}
+      POSTGRES_PASSWORD: ${FLEET_DB_PASSWORD}
+    ports:
+      - "${FLEET_DB_PORT}:5432"
+    volumes:
+      - fleet_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${FLEET_DB_USER} -d ${FLEET_DB_NAME}
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  fleet-migration:
+    image: fleethub/fleet:latest
+    build:
+      context: ../../services/fleet
+      dockerfile: Dockerfile
+    container_name: fleet-migration
+    depends_on:
+      fleet-postgres:
+        condition: service_healthy
+    command: uv run alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${FLEET_DB_USER}:${FLEET_DB_PASSWORD}@fleet-postgres:5432/${FLEET_DB_NAME}
+    networks:
+      - backend
+
+  fleet:
+    image: fleethub/fleet:latest
+    build:
+      context: ../../services/fleet
+      dockerfile: Dockerfile
+    container_name: fleet
+    depends_on:
+      fleet-postgres:
+        condition: service_healthy
+      fleet-migration:
+        condition: service_completed_successfully
+      logstash:
+        condition: service_started
+    environment:
+      DB_HOST: fleet-postgres
+      DB_PORT: 5432
+      DB_NAME: ${FLEET_DB_NAME}
+      DB_USER: ${FLEET_DB_USER}
+      DB_PASSWORD: ${FLEET_DB_PASSWORD}
+      APP_HOST: ${FLEET_APP_HOST}
+      APP_PORT: ${FLEET_APP_PORT}
+      LOGSTASH_HOST: logstash_fleethub
+      LOGSTASH_PORT: ${LOGSTASH_PORT}
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+    ports:
+      - "${FLEET_APP_PORT}:${FLEET_APP_PORT}"
+    restart: unless-stopped
+    networks:
+      - backend
+
+volumes:
+  fleet_postgres_data:

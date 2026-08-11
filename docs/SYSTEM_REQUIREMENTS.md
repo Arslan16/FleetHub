@@ -168,7 +168,8 @@ minikube addons enable ingress
 **Примечание:** `192.168.49.2` адрес от `minikube ip` используйте другой адрес от `minikube` в случае необходимости
 
 ```
-192.168.49.2 fleethub.local
+192.168.49.2 fleethub.k8s
+127.0.0.1 fleethub.docker
 ```
 
 ### Development

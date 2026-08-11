@@ -1,13 +1,14 @@
 .PHONY: tests test-db clean-db
 
 POSTGRES_CONTAINER = fleet_test_database
-POSTGRES_IMAGE = postgres:15.17
+POSTGRES_IMAGE = postgres:17
 
 DB_HOST = localhost
 DB_PORT = 5533
 DB_NAME = fleet_test_database
 DB_USER = postgres
 DB_PASSWORD = postgres
+DATABASE_URL = postgresql+asyncpg://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
 
 
 tests: test-db
@@ -19,7 +20,6 @@ tests: test-db
 	DB_PASSWORD=$(DB_PASSWORD) \
 	PYTHONPATH=. \
 	pytest -v -s --cov=. --cov-report=term-missing ./tests
-
 
 test-db:
 	@echo "Поднимаем тестовую Postgres для fleet..."
@@ -37,3 +37,15 @@ test-db:
 		echo "Ждем PostgreSQL..."; \
 		sleep 1; \
 	done
+
+migration: test-db
+	@test -n "$(m)" || (echo "Ошибка: укажи m=\"...\"" && exit 1)
+	@echo "Накатываем существующие миграции..."
+	@DATABASE_URL="$(DATABASE_URL)" \
+		uv run --active alembic upgrade head
+	@echo "Генерируем миграцию: $(m)"
+	@DATABASE_URL="$(DATABASE_URL)" \
+		uv run --active alembic revision --autogenerate -m "$(m)"
+
+	-docker stop $(POSTGRES_CONTAINER) || true
+	-docker rm $(POSTGRES_CONTAINER) || true

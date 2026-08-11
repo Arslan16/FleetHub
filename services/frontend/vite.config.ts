@@ -4,5 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss()],
+    server: {
+      host: "0.0.0.0",
+      allowedHosts: ["fleethub.docker", "fleethub.k8s"],
+  },
 })

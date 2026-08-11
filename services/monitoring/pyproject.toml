@@ -1,11 +1,12 @@
 [project]
-name = "fleet"
+name = "monitoring"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "aio-pika>=10.0.1",
+    "alembic>=1.19.0",
     "asyncpg>=0.31.0",
     "redis>=8.1.0",
     "httpx>=0.28.1",

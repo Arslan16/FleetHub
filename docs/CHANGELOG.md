@@ -584,7 +584,7 @@
 
 ---
 
-### 0.3.0 - 2026-08-11 (21:25)
+## 0.3.0 - 2026-08-11 (21:25)
 
 Заработала запись метрик в `TimescaleDB` из `rmq`. Проект переведен с `PostgreSQL 15` на `PostgreSQL 17`
 
@@ -609,3 +609,26 @@
 
 1. В сервисе `monitoring` в `models` `MetricsTable` удален столбец `labels`
 
+---
+
+## 0.4.0 - 2026-08-12 (00:20)
+
+### Added
+
+1. Во всех python сервисах появилась папка `migrations` и файл `alembic.ini`
+2. Во всех python сервисах в `Makefile` добавил таргет `migration` для созданий миграций для конкретной бд
+3. Добавлена папка `docker` где написаны `yaml` для каждого сервиса и инфраструктуры
+4. Для каждого python сервиса добавлен `init` контейнер который запускает `alembic upgrade head`
+5. Добавил папку `conf/nginx` с файлом `nginx.conf`
+6. Добавил сервис `nginx` в `docker` (Файл `docker/nginx.yaml`)
+
+### Changed
+
+1. Полностью пересобран `compose.yaml` на составные `yaml` и перемещен в папку `docker`
+2. В `k8s/ingress.yaml` поменял `fleethub.local` на `fleethub.k8s`
+3. В сервисе `frontend` универсализировал файл `.env` (Обновлен `services/frontend/README.md`)
+4. Обновлен `docs/README.md` и `docs/SYSTEM_REQUIREMENTS.md` (Уточнены хосты и dns имена)
+
+### Deleted
+
+1. Во всех python сервисах в `main` в `lifespan` удалил строку `await conn.run_sync(Table.metadata.create_all)`
