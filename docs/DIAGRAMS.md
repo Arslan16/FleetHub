@@ -485,8 +485,7 @@ erDiagram
     t_metrics {
         timestamp created_at PK
         bigint agent_id PK
-        varchar code UK
+        varchar code PK
         double value
-        jsonb labels
     }
 ```

@@ -24,18 +24,18 @@ manifests:
   rawYaml:
     - k8s/namespace.yaml
 
-    - k8s/redis/*
-    - k8s/rabbitmq/*
+    - k8s/redis/*.yaml
+    - k8s/rabbitmq/*.yaml
 
-    - k8s/services/authorize/*
-    - k8s/services/fleet/*
-    - k8s/services/monitoring/*
-    - k8s/services/agent-gateway/*
-    - k8s/services/frontend/*
+    - k8s/services/authorize/*.yaml
+    - k8s/services/fleet/*.yaml
+    - k8s/services/monitoring/*.yaml
+    - k8s/services/agent-gateway/*.yaml
+    - k8s/services/frontend/*.yaml
 
-    - k8s/elk/elasticsearch/*
-    - k8s/elk/logstash/*
-    - k8s/elk/kibana/*
+    - k8s/elk/elasticsearch/*.yaml
+    - k8s/elk/logstash/*.yaml
+    - k8s/elk/kibana/*.yaml
 
     - k8s/ingress.yaml
 

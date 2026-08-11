@@ -276,9 +276,13 @@ async def heartbeat_post_handler(
         - 200: Дефолтный ответ для агента, отправляется в любом случае
     """
     json_data: dict = await request.json()
+    proccessed_data: dict = {
+        "agent_id": agent.id,
+        "metrics": json_data
+    }
     publish_result: bool = await rmq_manager.send_message_to_queue(
         queue_name=RABBITMQ_METRICS_QUEUE,
-        message=json_data,
+        message=proccessed_data,
         agent_id=agent.id
     )
     if publish_result is True:

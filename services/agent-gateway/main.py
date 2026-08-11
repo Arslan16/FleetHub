@@ -82,6 +82,7 @@ async def lifespan(app: FastAPI):
 
     await cancel_async_task(rabbitmq_connection_task)
     await cancel_async_task(polling_task)
+    await RABBITMQ_MANAGER.close()
     await close_all_sessions()
     await ASYNC_ENGINE.dispose()
 

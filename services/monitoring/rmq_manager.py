@@ -5,7 +5,6 @@
     - RabbitMQCredentials: Модель с авторизационными данными необходимыми для работы менеджера
     - RabbitMQManager: Класс для работы с RabbitMQ, содержит методы отправки сообщения в очередь, подключения и прочее.
 """
-import asyncio
 import aio_pika
 import aiormq
 import os
@@ -13,6 +12,7 @@ import json
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from logger import logger
@@ -94,25 +94,19 @@ class RabbitMQManager:
         self,
         queue_name: str,
         callback: Callable,
-        durable: bool = True  # Дополнительные параметры
-) -> aio_pika.queue.ConsumerTag:
-        connection = None
-        try:
-            async with await aio_pika.connect_robust(
-                    host=self.credintails.host,
-                    port=self.credintails.port,
-                    login=self.credintails.login,
-                    password=self.credintails.password,
-                    loop=asyncio.get_event_loop()
-                ) as connection, await connection.channel() as channel:
-                # Объявление очереди (опционально, но рекомендуется)
-                queue = await channel.declare_queue(queue_name, durable=durable)
-                logger.info(f"Callback {callback.__name__} зарегестрирован на очередь {queue_name}")
-                return await queue.consume(callback)
-        except Exception as e:
-            logger.error(e)
-            if connection:
-                await connection.close()
+        durable: bool = True
+    ):
+        queue = await self.channel.declare_queue(
+            queue_name,
+            durable=durable,
+        )
+
+        logger.info(
+            f"Callback {callback.__name__} зарегистрирован "
+            f"на очередь {queue_name}"
+        )
+
+        return await queue.consume(callback)
 
     async def connect(self):
         self.connection = await aio_pika.connect_robust(

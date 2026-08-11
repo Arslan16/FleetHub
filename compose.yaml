@@ -1,7 +1,7 @@
 services:
   rabbitmq:
     image: rabbitmq:4-management
-    container_name: rabbitmq
+    container_name: rabbitmq_fleethub
     environment:
       RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
       RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD}"
@@ -16,7 +16,7 @@ services:
 
   redis:
     image: redis:8-alpine
-    container_name: redis
+    container_name: redis_fleethub
     ports:
       - "6379:6379"
     restart: unless-stopped
@@ -65,7 +65,7 @@ services:
       - backend
 
   authorize-postgres:
-    image: postgres:15.17
+    image: postgres:17
     container_name: authorize-postgres
     environment:
       POSTGRES_DB: ${AUTHORIZE_DB_NAME}
@@ -108,7 +108,7 @@ services:
       - backend
 
   fleet-postgres:
-    image: postgres:15.17
+    image: postgres:17
     container_name: fleet-postgres
     environment:
       POSTGRES_DB: ${FLEET_DB_NAME}
@@ -149,7 +149,7 @@ services:
       - backend
 
   agent-gateway-postgres:
-    image: postgres:15.17
+    image: postgres:17
     container_name: agent-gateway-postgres
     environment:
       POSTGRES_DB: ${AGENT_GATEWAY_DB_NAME}

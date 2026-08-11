@@ -581,3 +581,31 @@
 ### Changed
 
 1. В сервисе `agent-gateway` в `dependencies` в `authenticate_agent` убрал проверку `agent is not None`, если токен существует. Изменил код ошибки с `401` на `404` если токен не обнаружен
+
+---
+
+### 0.3.0 - 2026-08-11 (21:25)
+
+Заработала запись метрик в `TimescaleDB` из `rmq`. Проект переведен с `PostgreSQL 15` на `PostgreSQL 17`
+
+### Added
+
+1. В `k8s/services` добавил файлы `example_secrets`
+2. В сервисе `agent-gateway` в `main` `lifespan` после `yield` добавил `RABBITMQ_MANAGER.close()`
+3. В сервисе `monitoring` в `utils` создал функцию `accept_metrics` (Обработка метрик из `rabbitmq`) и `register_callback_on_metrics_queue`
+4. В сервисе `monitoring` создал `database_utils.metrics` и в нем `MetricsManager`
+5. В сервисе `monitoring` в `schemas` создал модели `HeartbeatPercentage` и `RabbitMQQueueData`
+
+### Changed
+
+1. В `compose.yaml` и `k8s` перевел `image` `postgresql:15.17` на `postgresql:17`
+2. В `skaffold.yaml` в `rawYaml` уточнил применение `/*.yaml` вместо `/*`
+3. В сервисе `agent-gateway` в эндпоинте `/heartbeat` изменил контракт `json` который отправляется в `rabbitmq` - добавил `agent_id` а метрики поместил под ключ `metrics`
+4. В сервисе `monitoring` в `models` `MetricsTable` столбец `code` сделан `Primary Key`
+5. В сервисе `monitoring` в `config` испр. `OUTBOX_ASYNC_SESSIONMAKER` на `RABBITMQ_ASYNC_SESSIONMAKER`
+6. В сервисах `monitoring` и `agent-gateway` в `rmq_manager` полностью переписана функция `register_callback_on_queue`
+
+### Deleted
+
+1. В сервисе `monitoring` в `models` `MetricsTable` удален столбец `labels`
+

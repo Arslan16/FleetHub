@@ -1,7 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import BigInteger, String, DateTime, Double, Index
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.ext.asyncio import AsyncAttrs
 
@@ -39,11 +38,10 @@ class UsersTable(Table):
 class MetricsTable(Table):
     __tablename__ = "t_metrics"
 
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True, default=lambda: datetime.now(timezone.utc))
     agent_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    code: Mapped[str] = mapped_column(String(64), unique=True)
+    code: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[float] = mapped_column(Double)
-    labels: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
 
     __table_args__ = (
         Index(
@@ -55,12 +53,7 @@ class MetricsTable(Table):
             "ix_code_created_at",
             "code",
             "created_at",
-        ),
-        Index(
-            "ix_metrics_labels",
-            "labels",
-            postgresql_using="gin",
-        ),
+        )
     )
 
 

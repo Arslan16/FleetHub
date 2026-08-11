@@ -41,7 +41,8 @@ from config import (
 )
 from models import Table
 from logger import logger
-from utils import run_try_rabbitmq_connection_loop, cancel_async_task
+from rmq_manager import RABBITMQ_MANAGER
+from utils import register_callback_on_metrics_queue, cancel_async_task
 
 
 @asynccontextmanager
@@ -69,12 +70,13 @@ async def lifespan(app: FastAPI):
             logger.error(f"Не удалось подключиться к базе данных: {exc}")
             await asyncio.sleep(2)
 
-    rabbitmq_connection_task: asyncio.Task = asyncio.create_task(run_try_rabbitmq_connection_loop())
+    rabbitmq_connection_task: asyncio.Task = asyncio.create_task(register_callback_on_metrics_queue())
 
     logger.info(f"{PROJECT_NAME} запущено!")
     yield
 
     await cancel_async_task(rabbitmq_connection_task)
+    await RABBITMQ_MANAGER.close()
     await close_all_sessions()
     await ASYNC_ENGINE.dispose()
 
