@@ -1,25 +1,30 @@
 import asyncio
 import pytest
 import pytest_asyncio
+import contextlib
 
-from config import FASTAPI_ASYNC_SESSIONMAKER, ASYNC_ENGINE
+from database_utils import OutboxManager
+from rmq_manager import RABBITMQ_METRICS_QUEUE, RABBITMQ_MANAGER
 from models import Table
 from utils import (
     cancel_async_task,
     run_try_rabbitmq_connection_loop,
+    run_outbox_polling
 )
+from .factories import test_engine, test_async_sessionmaker
+
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
-    async with ASYNC_ENGINE.begin() as conn:
+    async with test_engine.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
 
-    async with FASTAPI_ASYNC_SESSIONMAKER() as session:
+    async with test_async_sessionmaker() as session:
         yield session
         await session.commit()
 
-    await ASYNC_ENGINE.dispose()
+    await test_engine.dispose()
 
 
 @pytest.mark.asyncio
@@ -66,28 +71,52 @@ async def test_run_try_rabbitmq_connection_loop(monkeypatch):
     assert manager.is_available() is True
 
 
-# @pytest.mark.asyncio
-# async def test_run_outbox_polling(
-#     monkeypatch: pytest.MonkeyPatch,
-#     session
-# ):
-#     manager = OutboxManager(session)
-#     for i in range(10):
-#         await manager.create(i, {"message": i}, RABBITMQ_METRICS_QUEUE)
-#     await session.commit()
+@pytest.mark.asyncio
+async def test_run_outbox_polling(
+    monkeypatch: pytest.MonkeyPatch,
+    session
+):
+    manager = OutboxManager(session)
+    quantity_msgs_to_create: int = 10
+    for i in range(quantity_msgs_to_create):
+        await manager.create(i, {"message": i}, RABBITMQ_METRICS_QUEUE)
+    await session.commit()
 
-#     iteration_finished = asyncio.Event()
+    msgs = await manager.get_messages()
+    assert len(msgs) == quantity_msgs_to_create
 
-#     async def fake_sleep(delay):
-#         iteration_finished.set()
-#         await asyncio.Event().wait()
+    while not RABBITMQ_MANAGER.is_available():
+        await RABBITMQ_MANAGER.connect()
+        await asyncio.sleep(1)
 
-#     monkeypatch.setattr(
-#         "utils.asyncio.sleep",
-#         fake_sleep,
-#     )
+    async def fake_sleep(delay):
+        raise InterruptedError()
 
-#     await run_outbox_polling(
-#         rmq_manager=RABBITMQ_MANAGER,
-#         time_delay=2
-#     )
+    monkeypatch.setattr(
+        "utils.asyncio.sleep",
+        fake_sleep,
+    )
+
+    class FakeSessionMaker:
+        def __init__(self, session):
+            self.session = session
+
+        async def __aenter__(self):
+            return self.session
+
+        async def __aexit__(self, exc_type, exc_value, traceback):
+            return False
+
+    monkeypatch.setattr(
+        "utils.OUTBOX_ASYNC_SESSIONMAKER",
+        lambda: FakeSessionMaker(session)
+    )
+
+    with contextlib.suppress(InterruptedError):
+        await run_outbox_polling(
+            rmq_manager=RABBITMQ_MANAGER,
+            time_delay=1
+        )
+
+
+    await RABBITMQ_MANAGER.connection.close()

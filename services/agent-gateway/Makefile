@@ -36,7 +36,7 @@ tests: test-db test-redis test-rabbitmq
 	RABBITMQ_PORT=$(RABBITMQ_PORT) \
 	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 	PYTHONPATH=. \
-	pytest -v -s --cov=. --cov-report=term-missing ./tests
+	pytest -vv -s --cov=. --cov-report=term-missing ./tests --tb=short 2>&1
 
 
 test-db:
@@ -70,3 +70,17 @@ test-rabbitmq:
 	-docker stop $(RABBITMQ_CONTAINER) || true
 	-docker rm $(RABBITMQ_CONTAINER) || true
 	docker run -d --rm --name $(RABBITMQ_CONTAINER) -p $(RABBITMQ_PORT):5672 $(RABBITMQ_IMAGE)
+
+tests-debug: test-db test-redis test-rabbitmq
+	@echo "Запускаем unit-тесты fleet..."
+	DB_HOST=$(DB_HOST) \
+	DB_PORT=$(DB_PORT) \
+	DB_NAME=$(DB_NAME) \
+	DB_USER=$(DB_USER) \
+	DB_PASSWORD=$(DB_PASSWORD) \
+	REDIS_PORT=$(REDIS_PORT) \
+	REDIS_HOST=$(REDIS_HOST) \
+	RABBITMQ_PORT=$(RABBITMQ_PORT) \
+	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
+	PYTHONPATH=. \
+	python -m debugpy --listen 5678 --wait-for-client -m pytest -v -s --cov=. --cov-report=term-missing --full-trace ./tests

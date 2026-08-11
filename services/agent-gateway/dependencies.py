@@ -221,14 +221,11 @@ async def authenticate_agent(
 
         if not await manager.is_token_exists(token):
             raise HTTPException(
-                status.HTTP_401_UNAUTHORIZED,
-                "Agent not found",
+                status.HTTP_404_NOT_FOUND,
+                "Agent Not Found. (Endpoint exists)",
             )
 
-        agent: AgentTable = await manager.get_agent_by_token(token)
-        if agent is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent Not Found. (Endpoint exists)")
-        return agent
+        return await manager.get_agent_by_token(token)
     except HTTPException:
         raise
     except Exception as exc:

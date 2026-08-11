@@ -570,3 +570,14 @@
 1. В сервисе `monitoring` в `models` в `__all__` исправил `MetricTable` на `MetricsTable`
 
 ---
+
+## 0.2.12 - 2026-08-11 (17:26)
+
+### Added
+
+1. Для сервиса `agent-gateway` дописал тесты для функции `authenticate_agent` в `dependencies` и для `run_outbox_polling` в `utils` (`coverage`: `82%`)
+2. В сервисе `agent-gateway` в `Makefile` добавил таргет `tests-debug` для запуска дебагера во время тестов
+
+### Changed
+
+1. В сервисе `agent-gateway` в `dependencies` в `authenticate_agent` убрал проверку `agent is not None`, если токен существует. Изменил код ошибки с `401` на `404` если токен не обнаружен
