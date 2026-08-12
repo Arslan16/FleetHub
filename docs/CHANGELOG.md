@@ -632,3 +632,39 @@
 ### Deleted
 
 1. Во всех python сервисах в `main` в `lifespan` удалил строку `await conn.run_sync(Table.metadata.create_all)`
+
+---
+
+## 0.5.0 - 2026-08-12 (11:59)
+
+### Added
+
+1. В сервисе `monitoring` добавл эндпоинт `/get-metrics` который возвращает массив метрик из БД
+2. В сервисе `monitoring` перенес `dependencies` и `tests` из `agent-gateway` 
+3. В сервисе `monitoring` в `shemas` добавил модели `ServerId` и `AgentMetricsRequest`
+4. В сервисе `monitoring` в `config` добавил `FLEET_SERVICE_URL` (Соответсвтенно добавил её в `/docker/services/monitoring` и `/k8s/services/monitoring`)
+6. В сервисе `monitoring` в `database_utils.metrics` добавил функцию `get_dict_metrics`
+7. В сервисе `frontend` добавлен `AgentContext`
+8. В сервисе `frontend` добавлена папка и одноименный компонент `src.pages.servers.single.tabs.monitoring`
+9. В сервисе `frontend` в `src.pages.servers.single.tabs.monitoring` добавлен компонент `LineChart` - Линейный график из библиотеки `recharts`
+10. В сервисе `frontend` добавлена библиотека `recharts`
+11. В сервисе `frontend` в `src.types` добавлены `agentInfo.tsx` и `metrics.tsx` 
+12. В сервисе `frontend` в `src.api` добавлен `monitoring.tsx`
+
+### Changed
+
+1. В сервисе `frontend` в `src` декомпозирована `components` - большинство элементов перемещено в `pages`
+2. В сервисе `frontend` в `src` пересобрана папка `pages` - Добавлены подпапки `auth` и `servers`, в последней подпапки `list`, `new`, `single`
+3. В сервисе `frontend` в `src` компонент `ProtectedRoute` перемещен в новую папку `routes`
+4. В сервисе `frontend` в `src.pages.servers.single_server` создана подпапка `tabs` куда перемещен компонент `Overview` из бывш. `src.components.workframe.single_server.overview`
+5. В сервисе `frontend` в `src` компоненты которые имели постфикс `Frame` переименованы аналогично на постфикс `Page`
+6. В сервисе `frontend` в `src` компонент из бывш. `workframe.WorkFrameBase` перемещен в новую папку `src.layouts` и переименован в `WorkLayout`
+7. В сервисе `frontend` в `src` в `api` файл `server.tsx` переименован в `fleet.tsx` по названию сервиса к которому обращается
+
+### Deleted
+
+1. В сервисе `frontend` в `src` удален компонент `RootWorkFrame`
+
+### Fixed
+
+1. В сервисе `frontend` файл `src.contenx.ServerContex.tsx` переименован в `src.contenx.ServerContext.tsx`

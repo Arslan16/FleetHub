@@ -16,7 +16,7 @@ const (
 
 const DefaultConfig = `
 server:
-  url: "http://fleethub.local/agent-gateway/api"
+  url: "http://fleethub.k8s/agent-gateway/api"
 
 agent:
   token: ""

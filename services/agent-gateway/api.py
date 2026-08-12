@@ -209,13 +209,13 @@ async def register_agent_post_handler(
     )
 
 
-@api_rt.post("/get-token", dependencies=[Depends(check_server_ownership)])
+@api_rt.post("/get-agent-info", dependencies=[Depends(check_server_ownership)])
 async def get_token_post_handler(
     request: Request,
     data: ServerId,
     user: UserContext = Depends(authenticate_user),
     manager: AgentManager = Depends(get_agent_manager)
-):
+) -> JSONResponse:
     """
     Извлекает существующий токен из бд если он существует
 
@@ -242,7 +242,8 @@ async def get_token_post_handler(
         return JSONResponse(
             {
                 "ok": True,
-                "token": agent.token.hex
+                "token": agent.token.hex,
+                "id": agent.id
             },
             status_code=status.HTTP_200_OK
         )

@@ -1,4 +1,4 @@
-function WorkFrameBase({ children }: React.PropsWithChildren) {
+function WorkFrameLayout({ children }: React.PropsWithChildren) {
     return (
         <div
             className="
@@ -11,4 +11,4 @@ function WorkFrameBase({ children }: React.PropsWithChildren) {
     );
 }
 
-export default WorkFrameBase;
+export default WorkFrameLayout;

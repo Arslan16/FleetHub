@@ -73,6 +73,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      FLEET_SERVICE_URL: http://fleet:${FLEET_APP_PORT}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER}

@@ -6,8 +6,9 @@ import './styles/index.css'
 import App from './App.tsx'
 import UserProvider from './context/UserContext.tsx'
 import { PageProvider } from './context/PageContext.tsx'
-import { ServerProvider } from './context/ServerContex.tsx'
+import { ServerProvider } from './context/ServerContext.tsx'
 import { DialogProvider } from './context/DialogContext.tsx';
+import { AgentProvider } from './context/AgentContex.tsx';
 
 const queryClient = new QueryClient();
 
@@ -19,7 +20,9 @@ createRoot(document.getElementById('root')!).render(
         <UserProvider>
             <PageProvider>
               <ServerProvider>
-                <App />
+                <AgentProvider>
+                  <App />
+                </AgentProvider>
               </ServerProvider>
             </PageProvider>
         </UserProvider>

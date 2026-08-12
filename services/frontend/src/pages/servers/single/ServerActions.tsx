@@ -1,7 +1,7 @@
 import { RotateCw, PauseCircle, Trash } from "lucide-react"
-import DefaultButton from "../../DefaultButton";
-import { deleteServerInfo } from "../../../api/server";
-import { useServer } from "../../../context/ServerContex";
+import DefaultButton from "../../../components/DefaultButton";
+import { deleteServerInfo } from "../../../api/fleet";
+import { useServer } from "../../../context/ServerContext";
 import { usePage } from "../../../context/PageContext";
 import { useDialog } from "../../../context/DialogContext";
 

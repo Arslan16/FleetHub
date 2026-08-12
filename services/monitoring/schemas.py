@@ -43,3 +43,12 @@ class HeartbeatPercentage(BaseModel):
 class RabbitMQQueueData(BaseModel):
     agent_id: int
     metrics: HeartbeatPercentage
+
+
+class AgentMetricsRequest(BaseModel):
+    id: int
+    for_last_seconds: int
+
+
+class ServerId(BaseModel):
+    id: int

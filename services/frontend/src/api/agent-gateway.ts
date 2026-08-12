@@ -1,4 +1,5 @@
 import axios from "axios";
+import { type AgentInfo } from "../types/agentInfo";
 
 
 export async function sendGenTokenRequest(serverId: number) {
@@ -15,9 +16,9 @@ export async function sendGenTokenRequest(serverId: number) {
 }
 
 
-export async function sendGetTokenRequest(serverId: number) {
+export async function sendGetAgentInfo(serverId: number): Promise<AgentInfo> {
     const response = await axios.post(
-        `${import.meta.env.VITE_AGENT_GATEWAY_SERVICE_URL}/get-token`,
+        `${import.meta.env.VITE_AGENT_GATEWAY_SERVICE_URL}/get-agent-info`,
         {
             id: serverId
         },
@@ -25,7 +26,7 @@ export async function sendGetTokenRequest(serverId: number) {
             withCredentials: true
         }
     );
-    return response.data.token;
+    return response.data;
 }
 
 

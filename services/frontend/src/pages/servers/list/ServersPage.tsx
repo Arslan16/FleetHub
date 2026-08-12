@@ -1,11 +1,11 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 
-import type { Server } from "../../types/server";
-import { usePage } from "../../context/PageContext";
-import { useServer } from "../../context/ServerContex";
+import type { Server } from "../../../types/server";
+import { usePage } from "../../../context/PageContext";
+import { useServer } from "../../../context/ServerContext";
 
-import DefaultButton from "../DefaultButton";
+import DefaultButton from "../../../components/DefaultButton";
 import SingleServerCard from "./SingleServerCard";
 
 

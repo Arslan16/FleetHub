@@ -1,21 +1,21 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { getFullServerInfo } from "../../../api/server";
-import { useServer } from "../../../context/ServerContex";
+import { getFullServerInfo } from "../../../api/fleet";
+import { useServer } from "../../../context/ServerContext";
 import type { ServerTab } from "../../../types/serverTab";
 import ServerHeader from "./ServerHeader";
-import Overview from "./overview/Overview";
+import Overview from "./tabs/overview/Overview";
+import Monitoring from "./tabs/monitoring/Monitoring";
 
 
-
-function SingleServerFrame() {
+function SingleServerPage() {
     const { server, setServer } = useServer();
     const [ editing, setEditing ] = useState(false);
 
     const tabs = {
         overview: <Overview editing={editing} setEditing={setEditing} />,
-        monitoring: <div className="text-center">Здесь будет мониторинг</div>,
+        monitoring: <Monitoring />,
         console: <div className="text-center">Здесь будет SSH консоль</div>,
         files: <div className="text-center">Здесь будут файлы по типу FileZilla</div>
     }
@@ -59,4 +59,4 @@ function SingleServerFrame() {
     );
  }
 
-export default SingleServerFrame;
+export default SingleServerPage;

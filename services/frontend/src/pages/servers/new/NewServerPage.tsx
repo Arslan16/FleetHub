@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-import DefaultButton from "../DefaultButton";
-import { usePage } from "../../context/PageContext";
-import type { Field } from "../../types/field";
+import DefaultButton from "../../../components/DefaultButton";
+import { usePage } from "../../../context/PageContext";
+import type { Field } from "../../../types/field";
 
 
-function NewServerFrame() {
+function NewServerPage() {
     const { setPage } = usePage();
     const [fields, setFields] = useState<Field[]>([]);
     const [formData, setFormData] = useState<Record<string, any>>({});
@@ -92,4 +92,4 @@ function NewServerFrame() {
 }
 
 
-export default NewServerFrame;
+export default NewServerPage;

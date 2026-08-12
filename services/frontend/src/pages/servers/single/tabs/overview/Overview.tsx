@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Pencil } from "lucide-react"
 import { useState, useEffect } from "react";
-import DefaultButton from "../../../DefaultButton";
-import ServerActions from "../ServerActions";
-import type { Field } from "../../../../types/field";
-import type { Server } from "../../../../types/server";
-import { useServer } from "../../../../context/ServerContex";
-import { getCreateServerFileds, updateServerInfo } from "../../../../api/server";
-import { sendGenTokenRequest, sendGetTokenRequest, sendRevokeTokenRequest } from "../../../../api/agent-gateway";
+import DefaultButton from "../../../../../components/DefaultButton";
+import ServerActions from "../../ServerActions";
+import type { Field } from "../../../../../types/field";
+import type { Server } from "../../../../../types/server";
+import { useServer } from "../../../../../context/ServerContext";
+import { getCreateServerFileds, updateServerInfo } from "../../../../../api/fleet"
+import { sendGenTokenRequest, sendGetAgentInfo, sendRevokeTokenRequest } from "../../../../../api/agent-gateway";
+import { useAgent } from "../../../../../context/AgentContex";
 
 
 interface ServerHeaderProps {
@@ -20,7 +21,7 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     const [temporaryFormData, setTemporaryFormData] = useState<Server | null>(null);
     const { server, setServer } = useServer();
     const [ message, setMessage ] = useState<string>("");
-    const [ agentToken, setAgentToken ] = useState<string>("");
+    const { agent, setAgent} = useAgent();
     let [ agentHasToken, SetAgentHasToken] = useState<boolean>(false);
 
     const {
@@ -54,7 +55,13 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     async function onGenAgentTokenClick() {
         if (server != null ) {
             let token = await sendGenTokenRequest(server.id)
-            setAgentToken(token);
+            setAgent(prev => {
+                if (!prev) return prev;
+                return {
+                    ...prev,
+                    token: token
+                }
+            });
         }
     }
 
@@ -62,7 +69,13 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
         if (server != null ) {
             const responseData = await sendRevokeTokenRequest(server.id)
             if (responseData.ok === true) {
-                setAgentToken("");
+                setAgent(prev => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        token: ""
+                    }
+                });
                 SetAgentHasToken(false);
             }
         }
@@ -75,9 +88,9 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     useEffect(() => {
         async function setExistedToken() {
             if ( server != null ) {
-                let token = await sendGetTokenRequest(server.id)
-                if (token != null) {
-                    setAgentToken(token);
+                let agentInfo = await sendGetAgentInfo(server.id)
+                if (agentInfo != null) {
+                    setAgent(agentInfo);
                     SetAgentHasToken(true);
                 }
             }
@@ -152,7 +165,7 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
                 </h2>
                 <div className="flex gap-4 justify-between items-center">
                     <input
-                        value={ agentToken }
+                        value={ agent?.token ?? ""}
                         type="text" readOnly
                         className="border rounded py-1 w-[70%]"
                         placeholder="Авторизационный токен"

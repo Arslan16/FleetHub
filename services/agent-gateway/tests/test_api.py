@@ -151,15 +151,17 @@ async def test_get_token(ac: AsyncClient, server_id: int):
     resp = await ac.post("/register", json={"token": token})
     assert resp.status_code == status.HTTP_200_OK
 
-    resp = await ac.post("/get-token", json={"id": server_id})
+    resp = await ac.post("/get-agent-info", json={"id": server_id})
     assert "token" in resp.json()
+    assert "id" in resp.json()
     existed_token: str = resp.json()["token"]
     assert token == existed_token
 
-    resp = await ac.post("/get-token", json={"id": server_id})
+    resp = await ac.post("/get-agent-info", json={"id": server_id})
     assert "token" in resp.json()
+    assert "id" in resp.json()
     existed_token: str = resp.json()["token"]
     assert token == existed_token
 
-    resp = await ac.post("/get-token", json={"id": server_id+1})
+    resp = await ac.post("/get-agent-info", json={"id": server_id+1})
     assert resp.status_code == status.HTTP_404_NOT_FOUND
