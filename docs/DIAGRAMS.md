@@ -147,6 +147,7 @@ flowchart LR
         UC4([Просмотр информации о сервере])
 
         UC5([Добавление сервера])
+        UC11([Просмотр метрик сервера])
         UC6([Изменение информации о сервере])
         UC7([Удаление информации о сервере])
 
@@ -168,6 +169,7 @@ flowchart LR
     User --- UC8
     User --- UC9
     User --- Registration
+    User --- UC11
 
     Agent --- Registration
     Agent --- UC10
