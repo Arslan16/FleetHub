@@ -52,8 +52,8 @@ class UsersTable(Table):
     """
     __tablename__: str = "t_users"
 
-    id: Mapped[int] = mapped_column(BigInteger,autoincrement=True,primary_key=True)
-    login: Mapped[str] = mapped_column(String, nullable=False)
+    id: Mapped[int] = mapped_column(BigInteger,autoincrement=True, primary_key=True)
+    login: Mapped[str] = mapped_column(String, nullable=False, unique=True)
     password: Mapped[str] = mapped_column(String, nullable=False)
     role: Mapped[str] = mapped_column(String, nullable=False)
 

@@ -9,8 +9,10 @@
 
 Использует асинхронную работу с PostgreSQL через SQLAlchemy AsyncSession.
 """
-import hashlib
+import asyncio
 
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from sqlalchemy import insert, select, exists
 from sqlalchemy.sql import Insert, Select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +24,8 @@ from logger import logger
 
 class UsersManager:
     def __init__(self, session: AsyncSession = None):
-        self.session = session
+        self.hasher: PasswordHasher = PasswordHasher()
+        self.session: AsyncSession = session
 
     async def is_user_exists(
         self,
@@ -39,12 +42,10 @@ class UsersManager:
             регистрации существующего пользователя
         """
         try:
-            stmt: Select = select(
-                exists(
-                    UsersTable.login
+            stmt = select(
+                exists().where(
+                    UsersTable.login == login
                 )
-            ).where(
-                UsersTable.login == login
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -68,11 +69,12 @@ class UsersManager:
             result (int): Идентификатор созданного пользователя или None в случае ошибки
         """
         try:
+            hashed_password: str = await asyncio.to_thread(self.hasher.hash, password)
             stmt: Insert = insert(
                 UsersTable
             ).values(
                 login=login,
-                password=hashlib.sha256(password.encode("utf8")).hexdigest(),
+                password=hashed_password,
                 role=role
             ).returning(
                 UsersTable.id
@@ -87,34 +89,36 @@ class UsersManager:
         login: str,
         password: str
     ) -> bool:
-        """
-        Проверяет корректность пароля пользователя
+        user = await self.get_user_by_login(login)
 
-        Args:
-            login (str): Логин пользователя
-            password (str): Исходный пароль пользователя (Хэшируется перед проверкой)
+        if user is None:
+            return False
 
-        Returns:
-            result (bool): результат проверки. `False` в случае ошибки
-        """
         try:
-            stmt: Select = select(
-                exists(
-                    UsersTable.id
-                )
-            ).where(
-                UsersTable.login == login,
-                UsersTable.password == hashlib.sha256(password.encode()).hexdigest()
+            is_correct = await asyncio.to_thread(
+                self.hasher.verify,
+                user.password,
+                password
             )
-            return await self.session.scalar(stmt)
-        except Exception as exc:
-            logger.exception(exc, {"login": login})
+
+            if is_correct and self.hasher.check_needs_rehash(user.password):
+                new_hash = await asyncio.to_thread(
+                    self.hasher.hash,
+                    password
+                )
+
+                user.password = new_hash
+                await self.session.commit()
+
+            return True
+
+        except VerifyMismatchError:
             return False
 
     async def get_user_by_login(
         self,
         login: str
-    ) -> int | None:
+    ) -> UsersTable | None:
         """
         Извлекает id пользователя по его логину. (Без проверок пароля)
 
@@ -122,7 +126,7 @@ class UsersManager:
             login (str): Логин пользователя
 
         Returns:
-            result (int | None): ИД пользователя или None. В случае ошибки - None
+            result (UsersTable | None): Модель с данными о пользователе или None. В случае ошибки - None
         """
         try:
             stmt: Select = select(
