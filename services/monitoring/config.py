@@ -94,7 +94,7 @@ __all__: list[str] = [
     "DATABASE_URL",
     "ASYNC_ENGINE",
     "FASTAPI_ASYNC_SESSIONMAKER",
-    "OUTBOX_ASYNC_SESSIONMAKER",
+    "RABBITMQ_ASYNC_SESSIONMAKER",
     "HOST",
     "PORT",
     "limiter",

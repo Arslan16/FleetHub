@@ -26,6 +26,9 @@ manifests:
 
     - k8s/redis/*.yaml
     - k8s/rabbitmq/*.yaml
+    - k8s/elk/elasticsearch/*.yaml
+    - k8s/elk/logstash/*.yaml
+    - k8s/elk/kibana/*.yaml
 
     - k8s/services/authorize/*.yaml
     - k8s/services/fleet/*.yaml
@@ -33,12 +36,22 @@ manifests:
     - k8s/services/agent-gateway/*.yaml
     - k8s/services/frontend/*.yaml
 
-    - k8s/elk/elasticsearch/*.yaml
-    - k8s/elk/logstash/*.yaml
-    - k8s/elk/kibana/*.yaml
+    - k8s/migration_jobs/*.yaml
 
     - k8s/ingress.yaml
 
 deploy:
-  kubectl: {}
-  statusCheck: false
+  kubectl:
+    hooks:
+      before:
+        - host:
+            command:
+              - sh
+              - -c
+              - |
+                kubectl delete \
+                  -f k8s/migration_jobs/01-agent-gateway.yaml \
+                  -f k8s/migration_jobs/02-authorize.yaml \
+                  -f k8s/migration_jobs/03-fleet.yaml \
+                  -f k8s/migration_jobs/04-monitoring.yaml \
+                  --ignore-not-found

@@ -2,6 +2,7 @@ import asyncio
 import pytest
 import pytest_asyncio
 import contextlib
+import uuid
 
 from database_utils import OutboxManager
 from rmq_manager import RABBITMQ_METRICS_QUEUE, RABBITMQ_MANAGER
@@ -9,13 +10,15 @@ from models import Table
 from utils import (
     cancel_async_task,
     run_try_rabbitmq_connection_loop,
-    run_outbox_polling
+    run_outbox_polling,
+    wait_for_engine_connect
 )
 from .factories import test_engine, test_async_sessionmaker
 
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
+    await wait_for_engine_connect(test_engine)
     async with test_engine.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -85,9 +88,7 @@ async def test_run_outbox_polling(
     msgs = await manager.get_messages()
     assert len(msgs) == quantity_msgs_to_create
 
-    while not RABBITMQ_MANAGER.is_available():
-        await RABBITMQ_MANAGER.connect()
-        await asyncio.sleep(1)
+    await run_try_rabbitmq_connection_loop()
 
     async def fake_sleep(delay):
         raise InterruptedError()
@@ -118,5 +119,54 @@ async def test_run_outbox_polling(
             time_delay=1
         )
 
+    await RABBITMQ_MANAGER.close()
 
-    await RABBITMQ_MANAGER.connection.close()
+
+@pytest.mark.asyncio
+async def test_outbox_manager_exceptions(session, monkeypatch):
+    manager = OutboxManager(session)
+
+    def raise_add_exception(*args, **kwargs):
+        raise RuntimeError("Database error")
+
+    monkeypatch.setattr(
+        session,
+        "add",
+        raise_add_exception
+    )
+
+    # Ошибка create → исключение перехватывается
+    assert await manager.create(
+        agent_id=1,
+        payload={"test": True},
+        queue="test_queue"
+    ) is None
+
+    async def raise_scalars_exception(*args, **kwargs):
+        raise RuntimeError("Database error")
+
+    monkeypatch.setattr(
+        session,
+        "scalars",
+        raise_scalars_exception
+    )
+
+    # Ошибка get_messages → []
+    assert await manager.get_messages() == []
+
+    # Ошибка get_messages с limit → []
+    assert await manager.get_messages(limit=10) == []
+
+    async def raise_execute_exception(*args, **kwargs):
+        raise RuntimeError("Database error")
+
+    monkeypatch.setattr(
+        session,
+        "execute",
+        raise_execute_exception
+    )
+
+    # Ошибка delete_message → None
+    assert await manager.delete_message(
+        uuid.uuid4()
+    ) is None

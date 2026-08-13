@@ -37,7 +37,6 @@ services:
       DB_NAME: ${MONITORING_DB_NAME}
       DB_USER: ${MONITORING_DB_USER}
       DB_PASSWORD: ${MONITORING_DB_PASSWORD}
-      DATABASE_URL: postgresql+asyncpg://${MONITORING_DB_USER}:${MONITORING_DB_PASSWORD}@monitoring-postgres:5432/${MONITORING_DB_NAME}
     networks:
       - backend
 

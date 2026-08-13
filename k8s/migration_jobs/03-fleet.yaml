@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fleet-alembic-migration
+  namespace: fleethub
+
+spec:
+  ttlSecondsAfterFinished: 60
+
+  template:
+    spec:
+      containers:
+        - name: migration
+          image: fleethub/fleet:latest
+          imagePullPolicy: Never
+
+          command:
+            - uv
+            - run
+            - alembic
+            - upgrade
+            - head
+
+          envFrom:
+            - configMapRef:
+                name: fleet-config
+            - secretRef:
+                name: fleet-secrets
+
+      restartPolicy: Never

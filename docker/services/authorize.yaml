@@ -32,7 +32,11 @@ services:
         condition: service_healthy
     command: uv run alembic upgrade head
     environment:
-      DATABASE_URL: postgresql+asyncpg://${AUTHORIZE_DB_USER}:${AUTHORIZE_DB_PASSWORD}@authorize-postgres:5432/${AUTHORIZE_DB_NAME}
+      DB_HOST: authorize-postgres
+      DB_PORT: 5432
+      DB_NAME: ${AUTHORIZE_DB_NAME}
+      DB_USER: ${AUTHORIZE_DB_USER}
+      DB_PASSWORD: ${AUTHORIZE_DB_PASSWORD}
     networks:
       - backend
 

@@ -12,6 +12,8 @@ from dependencies import async_session_generator, authenticate_user
 from models import Table
 from schemas import server_model_json, UserContext, Server, UpdateServer
 
+from utils import wait_for_engine_connect
+
 from .factories import (
     my_hypothesis_settings,
     server_factory
@@ -27,6 +29,7 @@ app.dependency_overrides[authenticate_user] = fake_admin_user
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -59,6 +62,7 @@ async def test_create_server_get_handler(ac: AsyncClient):
 @given(server=server_factory)
 @settings(**my_hypothesis_settings)
 async def test_create_server_post_handler(ac: AsyncClient, server: Server):
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -96,6 +100,7 @@ async def test_create_server_post_handler(ac: AsyncClient, server: Server):
 @given(server=server_factory)
 @settings(**my_hypothesis_settings)
 async def test_update_server_post_handler(ac: AsyncClient, server: Server):
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -131,3 +136,34 @@ async def test_update_server_post_handler(ac: AsyncClient, server: Server):
     assert response.json()['server']['ipv4'] == another_server.ipv4
     assert response.json()['server']['domain'] == another_server.domain
 
+
+@pytest.mark.asyncio
+@given(server=server_factory)
+@settings(**my_hypothesis_settings)
+async def test_check_ownership(ac: AsyncClient, server: Server):
+    await wait_for_engine_connect(ASYNC_ENGINE)
+    async with ASYNC_ENGINE.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
+
+    response = await ac.post(
+        "/create",
+        json=server.model_dump()
+    )
+    assert response.status_code == status.HTTP_200_OK
+    assert "id" in response.json()
+    server_id: int = response.json()['id']
+
+    response = await ac.post(
+        "/check-ownership",
+        json={"id": server_id}
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+
+    response = await ac.post(
+        "/check-ownership",
+        json={"id": server_id+1}
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN

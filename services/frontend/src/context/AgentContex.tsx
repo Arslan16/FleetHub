@@ -3,7 +3,7 @@ import type { AgentInfo } from "../types/agentInfo";
 
 interface AgentContextType {
     agent: AgentInfo | undefined;
-    setAgent: React.Dispatch<React.SetStateAction<AgentInfo | undefined>>;
+    setAgent: React.Dispatch<React.SetStateAction<AgentInfo>>;
 }
 
 
@@ -11,7 +11,10 @@ const AgentContext = createContext<AgentContextType | null>(null);
 
 
 export function AgentProvider({ children }: { children: React.ReactNode }) {
-    const [agent, setAgent] = useState<AgentInfo | undefined>();
+    const [agent, setAgent] = useState<AgentInfo>({
+        id: null,
+        token: null,
+    });
 
     return (
         <AgentContext.Provider

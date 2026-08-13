@@ -9,6 +9,7 @@ from database_utils import UsersManager
 from dependencies import authenticate_user
 from models import Table
 from schemas import UserContext
+from utils import wait_for_engine_connect
 
 
 @pytest.mark.asyncio
@@ -56,6 +57,7 @@ async def test_authenticate_unsuccessful(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_get_user_ids_by_status():
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)

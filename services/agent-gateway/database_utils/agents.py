@@ -35,9 +35,9 @@ class AgentManager:
         """
         try:
             stmt: Select = select(
-                exists(AgentTable.token)
-            ).where(
-                AgentTable.token == token
+                exists().where(
+                    AgentTable.token == token
+                )
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -171,10 +171,10 @@ class AgentManager:
             stmt: Select = select(
                 exists(
                     AgentTable.id
+                ).where(
+                    (AgentTable.server_id == server_id) &
+                    (AgentTable.user_id == user_id)
                 )
-            ).where(
-                (AgentTable.server_id == server_id) &
-                (AgentTable.user_id == user_id)
             )
             return await self.session.scalar(stmt)
         except Exception as exc:

@@ -270,7 +270,7 @@ async def check_server_ownership(
     request: Request,
     data: ServerId,
     user: UserContext = Depends(authenticate_user),
-) -> bool:
+) -> UserContext:
     """
     Проверяет через сервис Fleet, существует ли сервер
     и принадлежит ли он текущему пользователю.

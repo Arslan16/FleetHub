@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 
 	"gitverse.ru/Arslan16/FleetHub/services/agent/models"
 )
@@ -39,11 +40,22 @@ func SendMetrics(metrics models.HeartbeatPercentage, config models.AgentConfig) 
 		return err
 	}
 	resp, err := (&http.Client{}).Do(request)
-	if err == nil {
-		defer resp.Body.Close()
+	if err != nil {
+		return err
 	}
-	fmt.Println("Отправлены данные: ", metrics)
-	return err
+	defer resp.Body.Close()
+
+	switch resp.StatusCode {
+	case http.StatusUnauthorized,
+		http.StatusNotFound,
+		http.StatusBadRequest:
+		panic("Agent Unauthorized! Stop sending cycle!")
+	case http.StatusServiceUnavailable:
+		time.Sleep(30 * time.Second)
+	}
+
+	fmt.Println("Sended Data: ", metrics)
+	return nil
 }
 
 func SendRegistrationRequest(config models.AgentConfig, token string) error {

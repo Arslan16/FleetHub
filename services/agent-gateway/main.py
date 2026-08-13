@@ -17,7 +17,6 @@
 import asyncio
 import uvicorn
 
-from asyncpg import CannotConnectNowError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,8 +24,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.errors import RateLimitExceeded
-from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import close_all_sessions
 
 from contextlib import asynccontextmanager
@@ -44,7 +41,8 @@ from rmq_manager import RABBITMQ_MANAGER
 from utils import (
     cancel_async_task,
     run_outbox_polling,
-    run_try_rabbitmq_connection_loop
+    run_try_rabbitmq_connection_loop,
+    wait_for_engine_connect
 )
 
 
@@ -60,22 +58,14 @@ async def lifespan(app: FastAPI):
         app (FastAPI):
             Экземпляр запущенного приложения.
     """
-    while True:
-        try:
-            async with ASYNC_ENGINE.begin() as conn:
-                await conn.execute(text("SELECT 1"))
 
-            logger.info("Подключение к базе данных успешно!")
-            break
-
-        except (OperationalError, OSError, CannotConnectNowError) as exc:
-            logger.error(f"Не удалось подключиться к базе данных: {exc}")
-            await asyncio.sleep(2)
+    await wait_for_engine_connect(ASYNC_ENGINE)
 
     rabbitmq_connection_task: asyncio.Task = asyncio.create_task(run_try_rabbitmq_connection_loop())
     polling_task: asyncio.Task = asyncio.create_task(run_outbox_polling(RABBITMQ_MANAGER, 5))
 
     logger.info(f"{PROJECT_NAME} запущено!")
+
     yield
 
     await cancel_async_task(rabbitmq_connection_task)

@@ -1,6 +1,8 @@
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine, async_sessionmaker
 from hypothesis import HealthCheck
 from hypothesis import strategies as st
 
+from config import DATABASE_URL
 from schemas import Server
 
 
@@ -33,3 +35,8 @@ server_factory = st.builds(
     agent_id=agent_id_factory,
     status=random_text_factory
 )
+
+test_engine: AsyncEngine = create_async_engine(
+    DATABASE_URL
+)
+test_async_sessionmaker = async_sessionmaker(test_engine)

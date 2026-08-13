@@ -5,13 +5,10 @@
     - RabbitMQCredentials: Модель с авторизационными данными необходимыми для работы менеджера
     - RabbitMQManager: Класс для работы с RabbitMQ, содержит методы отправки сообщения в очередь, подключения и прочее.
 """
-import asyncio
 import aio_pika
-import aiormq
 import os
 import json
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -90,24 +87,6 @@ class RabbitMQManager:
             logger.exception(exc, {"queue": queue_name, "agent_id": agent_id})
             return False
 
-    async def register_callback_on_queue(
-        self,
-        queue_name: str,
-        callback: Callable,
-        durable: bool = True
-    ):
-        queue = await self.channel.declare_queue(
-            queue_name,
-            durable=durable,
-        )
-
-        logger.info(
-            f"Callback {callback.__name__} зарегистрирован "
-            f"на очередь {queue_name}"
-        )
-
-        return await queue.consume(callback)
-
     async def connect(self):
         self.connection = await aio_pika.connect_robust(
             host=self.credintails.host,
@@ -123,24 +102,6 @@ class RabbitMQManager:
             await self.channel.close()
         if self.connection and not self.connection.is_closed:
             await self.connection.close()
-
-    async def drop_queue(
-        self,
-        queue_name: str,
-        if_unused: bool = True,
-        if_empty: bool = True
-    ):
-        try:
-            if self.channel:
-                queue = await self.channel.declare_queue(queue_name, passive=True)
-                await queue.delete(
-                    if_unused=if_unused,
-                    if_empty=if_empty
-                )
-        except aiormq.exceptions.ChannelNotFoundEntity as exc:
-            logger.error(exc)
-        except Exception as exc:
-            logger.error(exc)
 
     def is_available(self) -> bool:
         """

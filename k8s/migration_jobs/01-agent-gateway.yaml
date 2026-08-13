@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: agent-gateway-alembic-migration
+  namespace: fleethub
+
+spec:
+  ttlSecondsAfterFinished: 60
+
+  template:
+    spec:
+      containers:
+        - name: migration
+          image: fleethub/agent-gateway:latest
+          imagePullPolicy: Never
+
+          command:
+            - uv
+            - run
+            - alembic
+            - upgrade
+            - head
+
+          envFrom:
+            - configMapRef:
+                name: agent-gateway-config
+            - secretRef:
+                name: agent-gateway-secrets
+
+      restartPolicy: Never

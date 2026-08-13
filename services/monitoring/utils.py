@@ -1,7 +1,11 @@
 import asyncio
+import asyncpg
 import aio_pika
 
 from aiormq import AMQPConnectionError
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from config import RABBITMQ_ASYNC_SESSIONMAKER
 from database_utils import MetricsManager
@@ -34,17 +38,16 @@ async def accept_metrics(
     message: aio_pika.IncomingMessage
 ):
     try:
-        async with message.process():
-            async with RABBITMQ_ASYNC_SESSIONMAKER() as session:
-                manager = MetricsManager(session)
-                rmq_data: RabbitMQQueueData = RabbitMQQueueData.model_validate_json(message.body)
-                for code, value in rmq_data.metrics.model_dump().items():
-                    await manager.create(
-                        agent_id=rmq_data.agent_id,
-                        code=code,
-                        value=value
-                    )
-                await session.commit()
+        async with message.process(), RABBITMQ_ASYNC_SESSIONMAKER() as session:
+            manager = MetricsManager(session)
+            rmq_data: RabbitMQQueueData = RabbitMQQueueData.model_validate_json(message.body)
+            for code, value in rmq_data.metrics.model_dump().items():
+                await manager.create(
+                    agent_id=rmq_data.agent_id,
+                    code=code,
+                    value=value
+                )
+            await session.commit()
     except asyncio.CancelledError:
         # Фоновые таски могут быть отменены при shutdown loop
         logger.warning("Callback on_message был отменён")
@@ -78,3 +81,35 @@ async def run_try_rabbitmq_connection_loop():
 async def register_callback_on_metrics_queue():
     await run_try_rabbitmq_connection_loop()
     await RABBITMQ_MANAGER.register_callback_on_queue(RABBITMQ_METRICS_QUEUE, accept_metrics)
+
+
+async def wait_for_engine_connect(
+    engine: AsyncEngine,
+    timeout: int = 30
+) -> None:
+    """
+    Ожидание и проверка соединения с базой данных в бесконечном цикле
+
+    Args:
+        engine (AsyncEngine): Асинхронный движок sqlalchemy который нужно подключить
+        timeout (int): В течение какого времени пытаться подключиться к бд
+
+    Raises:
+        TimeoutError: Если БД так и не стала ответила на подключение в течение `timeout`
+    """
+    deadline = asyncio.get_running_loop().time() + timeout
+    while True:
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            return
+        except (
+            OSError,
+            asyncpg.CannotConnectNowError,
+            ConnectionResetError,
+            OperationalError
+        ) as exc:
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError("Database did not become available") from exc
+
+            await asyncio.sleep(1)

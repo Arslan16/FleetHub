@@ -1,8 +1,9 @@
 import asyncio
 import os
+
 from logging.config import fileConfig
 
-from sqlalchemy import pool
+from sqlalchemy import pool, URL
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
@@ -20,16 +21,40 @@ if config.config_file_name is not None:
 
 target_metadata = Table.metadata
 
-DATABASE_URL: str = os.getenv("DATABASE_URL")
 
-if DATABASE_URL is None:
-    raise RuntimeError("DATABASE_URL is not set!")
+DB_HOST = os.getenv("DB_HOST")
+DB_PORT = os.getenv("DB_PORT")
+DB_NAME = os.getenv("DB_NAME")
+DB_USER = os.getenv("DB_USER")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+
+if not all(
+    (
+        DB_HOST,
+        DB_PORT,
+        DB_NAME,
+        DB_USER,
+        DB_PASSWORD,
+    )
+):
+    raise RuntimeError("Database environment variables are not fully set!")
+
+
+DATABASE_URL = URL.create(
+    drivername="postgresql+asyncpg",
+    username=DB_USER,
+    password=DB_PASSWORD,
+    host=DB_HOST,
+    port=DB_PORT,
+    database=DB_NAME,
+)
 
 
 config.set_main_option(
     "sqlalchemy.url",
-    DATABASE_URL
+    DATABASE_URL.render_as_string(hide_password=False)
 )
+
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.

@@ -6,13 +6,11 @@
     - RabbitMQManager: Класс для работы с RabbitMQ, содержит методы отправки сообщения в очередь, подключения и прочее.
 """
 import aio_pika
-import aiormq
 import os
 import json
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
 from typing import Any
 
 from logger import logger
@@ -123,24 +121,6 @@ class RabbitMQManager:
             await self.channel.close()
         if self.connection and not self.connection.is_closed:
             await self.connection.close()
-
-    async def drop_queue(
-        self,
-        queue_name: str,
-        if_unused: bool = True,
-        if_empty: bool = True
-    ):
-        try:
-            if self.channel:
-                queue = await self.channel.declare_queue(queue_name, passive=True)
-                await queue.delete(
-                    if_unused=if_unused,
-                    if_empty=if_empty
-                )
-        except aiormq.exceptions.ChannelNotFoundEntity as exc:
-            logger.error(exc)
-        except Exception as exc:
-            logger.error(exc)
 
     def is_available(self) -> bool:
         """

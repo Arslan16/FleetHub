@@ -105,9 +105,9 @@ class ServersManager:
             stmt: Select = select(
                 exists(
                     ServerTable.ipv4
+                ).where(
+                    (ServerTable.user_id == user_id) & (ServerTable.ipv4 == ipv4)
                 )
-            ).where(
-                (ServerTable.user_id == user_id) & (ServerTable.ipv4 == ipv4)
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -135,9 +135,9 @@ class ServersManager:
             stmt: Select = select(
                 exists(
                     ServerTable.ipv6
+                ).where(
+                    (ServerTable.user_id == user_id) & (ServerTable.ipv6 == ipv6)
                 )
-            ).where(
-                (ServerTable.user_id == user_id) & (ServerTable.ipv6 == ipv6)
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -227,9 +227,10 @@ class ServersManager:
         """
         try:
             stmt: Select = select(
-                exists(ServerTable.id)
-            ).where(
-                (ServerTable.id == server_id) & (ServerTable.user_id == user_id)
+                exists().where(
+                    (ServerTable.id == server_id) &
+                    (ServerTable.user_id == user_id)
+                )
             )
             return await self.session.scalar(stmt)
         except Exception as exc:
@@ -279,7 +280,6 @@ class ServersManager:
                 exc
             )
             return False
-
 
     async def delete_server(
         self,

@@ -8,10 +8,9 @@ DB_PORT = 5535
 DB_NAME = monitoring_test_db
 DB_USER = postgres
 DB_PASSWORD = postgres
-DATABASE_URL = postgresql+asyncpg://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
 
 
-tests: test-db
+tests: test-db test-rabbitmq
 	@echo "Запускаем unit-тесты monitoring..."
 	DB_HOST=$(DB_HOST) \
 	DB_PORT=$(DB_PORT) \
@@ -23,8 +22,7 @@ tests: test-db
 
 test-db:
 	@echo "Поднимаем тестовую Postgres для monitoring..."
-	-docker stop $(POSTGRES_CONTAINER) || true
-	-docker rm $(POSTGRES_CONTAINER) || true
+	-docker rm -f $(POSTGRES_CONTAINER) || true
 	docker run -d --name $(POSTGRES_CONTAINER) -p $(DB_PORT):5432 \
 		-e POSTGRES_DB=$(DB_NAME) \
 		-e POSTGRES_USER=$(DB_USER) \
@@ -37,14 +35,26 @@ test-db:
 		sleep 1; \
 	done
 
+test-rabbitmq:
+	@echo "Поднимаем тестовый RabbitMQ для agent-gateway..."
+	-docker rm -f $(RABBITMQ_CONTAINER) || true
+	docker run -d --name $(RABBITMQ_CONTAINER) -p $(RABBITMQ_PORT):5672 $(RABBITMQ_IMAGE)
+
 migration: test-db
 	@test -n "$(m)" || (echo "Ошибка: укажи m=\"...\"" && exit 1)
 	@echo "Накатываем существующие миграции..."
-	@DATABASE_URL="$(DATABASE_URL)" \
+	DB_HOST=$(DB_HOST) \
+	DB_PORT=$(DB_PORT) \
+	DB_NAME=$(DB_NAME) \
+	DB_USER=$(DB_USER) \
+	DB_PASSWORD=$(DB_PASSWORD) \
 		uv run --active alembic upgrade head
 	@echo "Генерируем миграцию: $(m)"
-	@DATABASE_URL="$(DATABASE_URL)" \
+	DB_HOST=$(DB_HOST) \
+	DB_PORT=$(DB_PORT) \
+	DB_NAME=$(DB_NAME) \
+	DB_USER=$(DB_USER) \
+	DB_PASSWORD=$(DB_PASSWORD) \
 		uv run --active alembic revision --autogenerate -m "$(m)"
 
-	-docker stop $(POSTGRES_CONTAINER) || true
-	-docker rm $(POSTGRES_CONTAINER) || true
+	-docker rm -f $(POSTGRES_CONTAINER) || true

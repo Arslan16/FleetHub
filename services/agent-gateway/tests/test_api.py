@@ -1,18 +1,27 @@
 import pytest
 import pytest_asyncio
 import config
+import uuid
 
 from hypothesis import given, settings
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from database_utils import AgentManager
-from dependencies import async_session_generator, authenticate_user, check_server_ownership
+from dependencies import (
+    async_session_generator,
+    authenticate_agent,
+    authenticate_user,
+    check_server_ownership
+)
 from main import app
-from models import Table
+from models import Table, OutboxTable, AgentTable
 from schemas import UserContext
+from rmq_manager import RABBITMQ_MANAGER
+from utils import wait_for_engine_connect, run_try_rabbitmq_connection_loop
 
 
 from .factories import (
@@ -35,6 +44,7 @@ app.dependency_overrides[check_server_ownership] = fake_check_server_ownership
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -142,6 +152,7 @@ async def test_bad_db_write_record(ac: AsyncClient, monkeypatch: pytest.MonkeyPa
 @given(server_id=server_id_factory)
 @settings(**my_hypothesis_settings)
 async def test_get_token(ac: AsyncClient, server_id: int):
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -165,3 +176,120 @@ async def test_get_token(ac: AsyncClient, server_id: int):
 
     resp = await ac.post("/get-agent-info", json={"id": server_id+1})
     assert resp.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.asyncio
+async def test_heartbeat(
+    ac: AsyncClient,
+    session: AsyncSession
+):
+    agent = AgentTable(
+        token=uuid.uuid4(),
+        user_id=1,
+        server_id=1,
+    )
+    session.add(agent)
+    await session.commit()
+    await session.refresh(agent)
+
+    async def fake_authenticate_agent():
+        return agent
+
+    app.dependency_overrides[authenticate_agent] = fake_authenticate_agent
+
+    await run_try_rabbitmq_connection_loop()
+
+    metrics = {
+        "cpu": 42.5,
+        "ram": 63.2,
+        "disk": 71.8,
+    }
+
+    try:
+        response = await ac.post(
+            "/heartbeat",
+            json=metrics,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json() == {"ok": True}
+
+        result = await session.scalar(
+            select(OutboxTable).where(
+                OutboxTable.agent_id == agent.id
+            )
+        )
+
+        assert result is None
+
+    finally:
+        await RABBITMQ_MANAGER.close()
+
+
+@pytest.mark.asyncio
+@given(server_id=server_id_factory)
+@settings(**my_hypothesis_settings)
+async def test_revoke_token_success(
+    ac: AsyncClient,
+    session: AsyncSession,
+    server_id: int
+):
+    token = "a" * 32
+    user_id = 1
+
+    manager = AgentManager(session)
+
+    await manager.create_agent(
+        token=token,
+        server_id=server_id,
+        user_id=user_id
+    )
+
+    resp = await ac.post(
+        "/revoke-token",
+        json={"id": server_id}
+    )
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json()["ok"] is True
+
+    agent = await manager.get_agent_by_server_id(server_id)
+    assert agent is None
+
+
+@pytest.mark.asyncio
+async def test_revoke_token_failure(
+    monkeypatch,
+    ac: AsyncClient,
+    session: AsyncSession
+):
+    token = "a" * 32
+    user_id = 1
+
+    manager = AgentManager(session)
+
+    await manager.create_agent(
+        token=token,
+        server_id=1,
+        user_id=user_id
+    )
+    async def fake_revoke_agent_by_server_id(*args, **kwargs):
+        return False
+
+    monkeypatch.setattr(AgentManager, "revoke_agent_by_server_id", fake_revoke_agent_by_server_id)
+
+    resp = await ac.post(
+        "/revoke-token",
+        json={"id": 1}
+    )
+
+    assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+
+    monkeypatch.setattr(AgentManager, "is_user_agent_owner", fake_revoke_agent_by_server_id)
+
+    resp = await ac.post(
+        "/revoke-token",
+        json={"id": 1}
+    )
+
+    assert resp.status_code == status.HTTP_403_FORBIDDEN

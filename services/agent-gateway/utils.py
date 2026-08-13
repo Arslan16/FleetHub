@@ -2,9 +2,14 @@
 Модуль с вспомогательными функциями
 """
 import asyncio
+import asyncpg
 import uuid
 
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.exc import OperationalError
 from aiormq import AMQPConnectionError
+
 from config import OUTBOX_ASYNC_SESSIONMAKER
 from database_utils import OutboxManager
 from logger import logger
@@ -123,8 +128,41 @@ async def cancel_async_task(task: asyncio.Task | None):
             print(exc)
 
 
+async def wait_for_engine_connect(
+    engine: AsyncEngine,
+    timeout: int = 30
+) -> None:
+    """
+    Ожидание и проверка соединения с базой данных в бесконечном цикле
+
+    Args:
+        engine (AsyncEngine): Асинхронный движок sqlalchemy который нужно подключить
+        timeout (int): В течение какого времени пытаться подключиться к бд
+
+    Raises:
+        TimeoutError: Если БД так и не стала ответила на подключение в течение `timeout`
+    """
+    deadline = asyncio.get_running_loop().time() + timeout
+    while True:
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            return
+        except (
+            OSError,
+            asyncpg.CannotConnectNowError,
+            ConnectionResetError,
+            OperationalError
+        ) as exc:
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError("Database did not become available") from exc
+
+            await asyncio.sleep(1)
+
+
 __all__: list[str] = [
     "generate_token_redis_key",
     "generate_agent_uuid",
-    "run_outbox_polling"
+    "run_outbox_polling",
+    "wait_for_engine_connect"
 ]

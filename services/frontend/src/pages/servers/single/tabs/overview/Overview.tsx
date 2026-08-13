@@ -22,7 +22,7 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     const { server, setServer } = useServer();
     const [ message, setMessage ] = useState<string>("");
     const { agent, setAgent} = useAgent();
-    let [ agentHasToken, SetAgentHasToken] = useState<boolean>(false);
+    let [ agentHasRegisteredToken, SetAgentHasRegisteredToken] = useState<boolean>(false);
 
     const {
         data: fields = []
@@ -53,30 +53,25 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     }
 
     async function onGenAgentTokenClick() {
-        if (server != null ) {
-            let token = await sendGenTokenRequest(server.id)
-            setAgent(prev => {
-                if (!prev) return prev;
-                return {
-                    ...prev,
-                    token: token
-                }
-            });
-        }
+        if (server == null) return;
+
+        const token = await sendGenTokenRequest(server.id);
+
+        setAgent(prev => ({
+            ...prev,
+            token,
+        }));
     }
 
     async function onRevokeAgentToken() {
         if (server != null ) {
             const responseData = await sendRevokeTokenRequest(server.id)
             if (responseData.ok === true) {
-                setAgent(prev => {
-                    if (!prev) return prev;
-                    return {
-                        ...prev,
-                        token: ""
-                    }
-                });
-                SetAgentHasToken(false);
+                setAgent(prev => ({
+                    ...prev,
+                    token: null,
+                }));
+                SetAgentHasRegisteredToken(false);
             }
         }
     }
@@ -91,7 +86,10 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
                 let agentInfo = await sendGetAgentInfo(server.id)
                 if (agentInfo != null) {
                     setAgent(agentInfo);
-                    SetAgentHasToken(true);
+                    SetAgentHasRegisteredToken(true);
+                } else {
+                    setAgent({id: null, token: null});
+                    SetAgentHasRegisteredToken(false);
                 }
             }
         }
@@ -172,7 +170,7 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
                         onChange={(e) => console.log(e)}
                     />
                     {
-                        agentHasToken ? (
+                        agentHasRegisteredToken ? (
                             <DefaultButton onClick={ onRevokeAgentToken }>Отозвать токен</DefaultButton>
                             
                         ) : (

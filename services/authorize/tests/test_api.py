@@ -13,6 +13,7 @@ from models import Table
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
+from utils import wait_for_engine_connect
 from .factories import (
     login_factory,
     my_hypothesis_settings,
@@ -22,6 +23,7 @@ from .factories import (
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)

@@ -7,15 +7,17 @@ from starlette import status
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from database_utils import UsersManager, AgentManager
-from dependencies import authenticate_user, authenticate_agent
+from dependencies import authenticate_user, authenticate_agent, check_server_ownership
 from models import Table
-from schemas import UserContext
+from schemas import UserContext, ServerId
+from utils import wait_for_engine_connect
 
 from .factories import test_engine, test_async_sessionmaker
 
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
+    await wait_for_engine_connect(test_engine)
     async with test_engine.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -72,6 +74,7 @@ async def test_authenticate_unsuccessful(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_get_user_ids_by_status():
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -220,3 +223,72 @@ async def test_authenticate_agent_bad_manager(
 
     assert exc_info.value.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
     assert exc_info.value.detail == "Internal Server Error"
+
+
+@pytest.mark.asyncio
+async def test_check_server_ownership_successful(monkeypatch):
+    class MockClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return None
+
+        async def post(self, *args, **kwargs):
+            return httpx.Response(
+                status.HTTP_200_OK,
+                json={"ok": True}
+            )
+
+    class MockRequest:
+        cookies = None
+
+    user = UserContext(
+        id=1,
+        role=UserContext.UserRoles.client
+    )
+
+    monkeypatch.setattr(httpx, "AsyncClient", MockClient)
+
+    result = await check_server_ownership(
+        MockRequest(),
+        ServerId(id=1),
+        user=user,
+    )
+
+    assert result is user
+
+
+@pytest.mark.asyncio
+async def test_check_server_ownership_not_found(monkeypatch):
+    class MockClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return None
+
+        async def post(self, *args, **kwargs):
+            return httpx.Response(
+                status.HTTP_403_FORBIDDEN,
+                json={"ok": False}
+            )
+
+    class MockRequest:
+        cookies = None
+
+    user = UserContext(
+        id=1,
+        role=UserContext.UserRoles.client
+    )
+
+    monkeypatch.setattr(httpx, "AsyncClient", MockClient)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await check_server_ownership(
+            MockRequest(),
+            ServerId(id=1),
+            user=user,
+        )
+
+    assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN

@@ -7,9 +7,15 @@
 Модуль использует централизованную конфигурацию JWT_SECRET и JWT_EXP_TIME
 для генерации и валидации токенов.
 """
+import asyncio
+import asyncpg
 import jwt
 import jwt.exceptions
 from datetime import datetime, timedelta
+
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.asyncio import AsyncEngine
 from fastapi.exceptions import HTTPException
 
 from config import JWT_SECRET, JWT_EXP_TIME
@@ -74,7 +80,40 @@ def decode_access_token(token: str):
         raise HTTPException(status_code=401, detail="Invalid token") from exc
 
 
+async def wait_for_engine_connect(
+    engine: AsyncEngine,
+    timeout: int = 30
+) -> None:
+    """
+    Ожидание и проверка соединения с базой данных в бесконечном цикле
+
+    Args:
+        engine (AsyncEngine): Асинхронный движок sqlalchemy который нужно подключить
+        timeout (int): В течение какого времени пытаться подключиться к бд
+
+    Raises:
+        TimeoutError: Если БД так и не стала ответила на подключение в течение `timeout`
+    """
+    deadline = asyncio.get_running_loop().time() + timeout
+    while True:
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            return
+        except (
+            OSError,
+            asyncpg.CannotConnectNowError,
+            ConnectionResetError,
+            OperationalError
+        ) as exc:
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError("Database did not become available") from exc
+
+            await asyncio.sleep(1)
+
+
 __all__: list[str] = [
     "create_access_token",
-    "decode_access_token"
+    "decode_access_token",
+    "wait_for_engine_connect"
 ]
