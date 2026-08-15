@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { ArrowLeft, PlusCircle } from "lucide-react";
 
 import DefaultButton from "../../../components/DefaultButton";
 import { usePage } from "../../../context/PageContext";
@@ -49,27 +50,34 @@ function NewServerPage() {
     }, []);
 
     return (
-        <div>
-            <div className="grid grid-cols-3 items-center pt-5">
-                <div className="pl-5">
-                    <u className="cursor-pointer" onClick={ () => setPage("servers") }>Назад</u>
-                </div>
+        <div className="luxe-animate-in">
+            <div className="flex items-center gap-4 border-b border-white/5 px-6 pt-6 pb-6">
+                <button
+                    className="luxe-btn-ghost !px-3 !py-2 text-sm"
+                    onClick={ () => setPage("servers") }
+                >
+                    <ArrowLeft size={15} />
+                    Назад
+                </button>
 
-                <h2 className="text-center font-bold">
-                    Создание нового сервера
-                </h2>
+                <div>
+                    <p className="luxe-kicker">Новый узел</p>
+                    <h2 className="font-display text-xl font-bold text-zinc-100">
+                        Создание нового сервера
+                    </h2>
+                </div>
             </div>
 
-            <div className="flex flex-col gap-4 p-5">
+            <div className="mx-auto flex max-w-xl flex-col gap-5 p-6">
                 {
                     fields.map((field) => (
                         <div key={field.name}>
-                            <label>
+                            <label className="luxe-kicker mb-2 block">
                                 {field.label}
                             </label>
 
                             <input
-                                className="border rounded p-2 w-full"
+                                className="luxe-input"
                                 type={field.type}
                                 required={field.required}
                                 defaultValue={field.default}
@@ -84,8 +92,12 @@ function NewServerPage() {
                     ))
                 }
             </div>
-            <div className="flex justify-center pb-4">
-                <DefaultButton onClick={ createServer }>Создать сервер</DefaultButton>
+
+            <div className="flex justify-center pb-8">
+                <DefaultButton onClick={ createServer }>
+                    <PlusCircle size={16} />
+                    Создать сервер
+                </DefaultButton>
             </div>
         </div>
     );

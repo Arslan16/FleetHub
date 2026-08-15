@@ -11,14 +11,14 @@ function MetricToggle({
     setMode,
 }: MetricToggleProps) {
     return (
-        <div className="flex rounded-lg bg-zinc-800 p-1">
+        <div className="flex rounded-lg bg-black/25 border border-white/5 p-1">
             <button
                 type="button"
                 onClick={() => setMode("percent")}
                 className={`
-                    rounded-md px-3 py-1 text-sm transition
+                    rounded-md px-3 py-1 text-sm font-medium transition
                     ${mode === "percent"
-                        ? "bg-zinc-600 text-white"
+                        ? "bg-gradient-to-b from-[#f3cd8a] to-[#e3b567] text-[#201302] shadow-sm"
                         : "text-zinc-400 hover:text-white"
                     }
                 `}
@@ -30,9 +30,9 @@ function MetricToggle({
                 type="button"
                 onClick={() => setMode("value")}
                 className={`
-                    rounded-md px-3 py-1 text-sm transition
+                    rounded-md px-3 py-1 text-sm font-medium transition
                     ${mode === "value"
-                        ? "bg-zinc-600 text-white"
+                        ? "bg-gradient-to-b from-[#f3cd8a] to-[#e3b567] text-[#201302] shadow-sm"
                         : "text-zinc-400 hover:text-white"
                     }
                 `}
@@ -44,4 +44,3 @@ function MetricToggle({
 }
 
 export default MetricToggle
-

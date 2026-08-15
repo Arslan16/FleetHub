@@ -2,11 +2,15 @@ function WorkFrameLayout({ children }: React.PropsWithChildren) {
     return (
         <div
             className="
-                default-background ml-10 w-full rounded-2xl
+                relative luxe-panel panel-glow ml-10 w-full overflow-hidden rounded-2xl
                 shadow-2xl shadow-black/40 text-zinc-100
             "
         >
-            {children}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-40 luxe-grid-bg" />
+
+            <div className="relative z-10">
+                {children}
+            </div>
         </div>
     );
 }

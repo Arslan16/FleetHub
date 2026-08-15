@@ -1,6 +1,6 @@
 .PHONY: tree count ruff-check ruff-fix docker-start docker-start-daemon docker-stop\
 docker-restart k8s-apply k8s-start-dev k8s-pods k8s-logs k8s-delete-pod \
-k8s-delete-deployment k8s-full-clear test test-all
+k8s-delete-deployment k8s-full-clear test test-all docker-prune
 
 tree:
 	tree -I .git -I .venv -I node_modules -I __pycache__
@@ -14,13 +14,17 @@ ruff-check:
 ruff-fix:
 	uv run ruff check --fix
 
+docker-prune:
+	docker image prune -f
+	docker builder prune -f
+
 docker-stop:
 	docker compose -f docker/compose.yaml down
 
-docker-start: docker-stop
+docker-start: docker-stop docker-prune
 	docker compose -f docker/compose.yaml up --build
 
-docker-start-daemon: docker-stop
+docker-start-daemon: docker-stop docker-prune
 	docker compose -f docker/compose.yaml up --build -d
 
 docker-restart:

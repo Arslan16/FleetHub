@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Crown, ShieldCheck, ArrowRight } from "lucide-react";
 import DefaultButton from "../../components/DefaultButton";
 
 
@@ -39,78 +40,108 @@ function Login() {
     }
 
     return (
-        <div className="flex justify-center items-center min-h-screen">
-            <div
-                className="w-110 rounded-2xl default-background shadow-2xl shadow-black/50 p-10"
-            >
-                <h1 className="text-3xl font-bold text-zinc-100 text-center">
-                    FleetHub
-                </h1>
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-10">
 
-                <p className="text-zinc-400 text-center mt-2 mb-8">
-                    Войдите в систему
-                </p>
+            <div className="pointer-events-none absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-[#e3b567]/10 blur-[120px]" />
+            <div className="pointer-events-none absolute -bottom-40 right-1/4 h-96 w-96 rounded-full bg-[#4fb8e8]/10 blur-[120px]" />
 
-                <div className="flex flex-col gap-5">
+            <div className="luxe-animate-in relative grid w-full max-w-4xl overflow-hidden rounded-3xl luxe-panel panel-glow md:grid-cols-2">
 
-                    <div>
-                        <label
-                            htmlFor="login"
-                            className="block mb-2 text-sm text-zinc-300"
-                        >
-                            Логин
-                        </label>
+                <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#171308] via-[#0f0d08] to-[#0b0d12] p-10 md:flex">
+                    <div className="pointer-events-none absolute inset-0 luxe-grid-bg opacity-60" />
 
-                        <input
-                            id="login"
-                            value={login}
-                            onChange={(e) => setLogin(e.target.value)}
-                            className="
-                                default-accent w-full rounded-xl px-4
-                                py-3 text-zinc-100 outline-none transition focus:border-indigo-500
-                                focus:ring-2 focus:ring-indigo-500/20"
-                        />
-
-                        <p className="mt-2 text-sm text-red-400">
-                            {loginWarn}
-                        </p>
+                    <div className="relative z-10 flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#f3cd8a] via-[#e3b567] to-[#a97d34] shadow-[0_8px_20px_-6px_rgba(227,181,103,0.6)]">
+                            <Crown size={18} className="text-[#201302]" />
+                        </div>
+                        <span className="font-display text-xl font-extrabold luxe-shimmer-text">
+                            FleetHub
+                        </span>
                     </div>
 
-                    <div>
-                        <label
-                            htmlFor="password"
-                            className="block mb-2 text-sm text-zinc-300"
-                        >
-                            Пароль
-                        </label>
-
-                        <input
-                            id="password"
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="
-                                default-accent w-full rounded-xl px-4
-                                py-3 text-zinc-100 outline-none transition focus:border-indigo-500
-                                focus:ring-2 focus:ring-indigo-500/20"
-                        />
-
-                        <p className="mt-2 text-sm text-red-400">
-                            {passwordWarn}
-                        </p>
+                    <div className="relative z-10">
+                        <p className="luxe-kicker mb-3">Enterprise Fleet Console</p>
+                        <h2 className="font-display text-2xl font-bold leading-snug text-zinc-100">
+                            Управляйте всем парком серверов
+                            <br />
+                            из одной элегантной панели.
+                        </h2>
+                        <div className="mt-6 flex items-center gap-2 text-sm text-zinc-400">
+                            <ShieldCheck size={16} className="text-[#e3b567]" />
+                            Безопасная сессия, защищённая авторизация
+                        </div>
                     </div>
 
-                    <Link
-                        to="/register"
-                        className="text-center text-indigo-400 hover:text-indigo-300 transition"
-                    >
-                        Создать аккаунт
-                    </Link>
+                    <p className="relative z-10 text-xs text-zinc-600">
+                        © {new Date().getFullYear()} FleetHub. Все права защищены.
+                    </p>
+                </div>
 
-                    <DefaultButton onClick={log_in}>
-                        Войти
-                    </DefaultButton>
+                <div className="p-8 sm:p-10">
+                    <h1 className="font-display text-3xl font-extrabold text-zinc-100 text-center md:text-left">
+                        Добро пожаловать
+                    </h1>
 
+                    <p className="text-zinc-400 text-center md:text-left mt-2 mb-8">
+                        Войдите в систему
+                    </p>
+
+                    <div className="flex flex-col gap-5">
+
+                        <div>
+                            <label
+                                htmlFor="login"
+                                className="luxe-kicker block mb-2"
+                            >
+                                Логин
+                            </label>
+
+                            <input
+                                id="login"
+                                value={login}
+                                onChange={(e) => setLogin(e.target.value)}
+                                className="luxe-input"
+                            />
+
+                            <p className="mt-2 text-sm text-red-400">
+                                {loginWarn}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label
+                                htmlFor="password"
+                                className="luxe-kicker block mb-2"
+                            >
+                                Пароль
+                            </label>
+
+                            <input
+                                id="password"
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="luxe-input"
+                            />
+
+                            <p className="mt-2 text-sm text-red-400">
+                                {passwordWarn}
+                            </p>
+                        </div>
+
+                        <Link
+                            to="/register"
+                            className="flex items-center justify-center gap-1.5 text-center default-text-accent hover:text-[#f3cd8a] transition text-sm"
+                        >
+                            Создать аккаунт
+                            <ArrowRight size={14} />
+                        </Link>
+
+                        <DefaultButton onClick={log_in}>
+                            Войти
+                        </DefaultButton>
+
+                    </div>
                 </div>
             </div>
         </div>

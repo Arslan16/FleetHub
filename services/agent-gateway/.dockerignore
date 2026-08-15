@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.hypothesis/
+.venv/
+venv/
+.git/
+.env
+.env.*
+*.log
+.dockerignore
+tests
+Makefile

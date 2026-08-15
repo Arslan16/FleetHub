@@ -1,8 +1,20 @@
 import { useState } from "react";
+import { ChevronRight, Cpu, MemoryStick, HardDrive, Gauge } from "lucide-react";
 
 import type { Metric, MetricMode } from "../../../../../types/metrics";
 import LineMetricChart from "./LineChart";
 import MetricToggle from "./MonitoringToogle";
+
+
+function getSectionIcon(title: string) {
+    const value = title.toLowerCase();
+
+    if (value.includes("cpu")) return <Cpu size={16} />;
+    if (value.includes("ram")) return <MemoryStick size={16} />;
+    if (value.includes("disk")) return <HardDrive size={16} />;
+
+    return <Gauge size={16} />;
+}
 
 
 function MonitoringSection({
@@ -29,19 +41,34 @@ function MonitoringSection({
         metric => metric.code === code
     );
 
+    const latest = filteredMetrics[filteredMetrics.length - 1];
+
     return (
-        <div className="w-full overflow-hidden rounded-xl border border-zinc-700">
-            <div className="flex items-center justify-between px-4 py-3">
+        <div className="luxe-card w-full overflow-hidden rounded-2xl">
+            <div className="flex items-center justify-between gap-4 px-5 py-4">
                 <button
                     type="button"
                     onClick={() => setOpen(prev => !prev)}
-                    className="flex items-center gap-3 font-semibold"
+                    className="flex flex-1 items-center gap-3 text-left"
                 >
-                    <span>
-                        {open ? "▼" : "▶"}
+                    <ChevronRight
+                        size={16}
+                        className={`text-zinc-500 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
+                    />
+
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e3b567]/10 border border-[#e3b567]/20 default-text-accent">
+                        {getSectionIcon(title)}
                     </span>
 
-                    <span>{title}</span>
+                    <span className="font-display font-semibold text-zinc-100">{title}</span>
+
+                    {
+                        latest && (
+                            <span className="font-mono-luxe text-sm text-zinc-400">
+                                {latest.value}{mode === "percent" ? "%" : ` ${valueUnit}`}
+                            </span>
+                        )
+                    }
                 </button>
 
                 <MetricToggle
@@ -51,7 +78,7 @@ function MonitoringSection({
             </div>
 
             {open && (
-                <div className="border-t border-zinc-700 p-4">
+                <div className="border-t border-white/5 p-4">
                     <LineMetricChart
                         title={title}
                         metrics={filteredMetrics}

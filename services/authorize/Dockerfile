@@ -4,8 +4,10 @@ RUN pip install uv
 
 WORKDIR /app
 
-COPY . .
+COPY pyproject.toml ./
 
 RUN uv sync
+
+COPY . .
 
 CMD ["uv", "run", "main.py"]

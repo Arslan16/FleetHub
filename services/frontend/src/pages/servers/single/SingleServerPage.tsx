@@ -16,8 +16,16 @@ function SingleServerPage() {
     const tabs = {
         overview: <Overview editing={editing} setEditing={setEditing} />,
         monitoring: <Monitoring />,
-        console: <div className="text-center">Здесь будет SSH консоль</div>,
-        files: <div className="text-center">Здесь будут файлы по типу FileZilla</div>
+        console: (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 py-20 text-center text-zinc-500">
+                Здесь будет SSH консоль
+            </div>
+        ),
+        files: (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 py-20 text-center text-zinc-500">
+                Здесь будут файлы по типу FileZilla
+            </div>
+        )
     }
     const [activeTab, setActiveTab] = useState<ServerTab>("overview");
 
@@ -41,20 +49,31 @@ function SingleServerPage() {
 
     if (isLoading) {
         return (
-            <div> Загрузка информации о сервере... </div>
+            <div className="flex flex-col items-center justify-center gap-3 py-24 text-zinc-400">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#e3b567]/30 border-t-[#e3b567]" />
+                Загрузка информации о сервере...
+            </div>
     )}
     
     if (error || !server) {
         return (
-        <div> Не удалось загрузить информацию о сервере </div>
+        <div className="flex flex-col items-center justify-center gap-2 py-24 text-center">
+            <span className="luxe-badge luxe-badge-offline">
+                <span className="luxe-badge-dot" />
+                Ошибка
+            </span>
+            <div className="text-zinc-400"> Не удалось загрузить информацию о сервере </div>
+        </div>
     )}
 
     return (
-        <div className="mx-5">
-            <ServerHeader setActiveTab={setActiveTab}/>
-            {
-                tabs[activeTab]
-            }
+        <div className="luxe-animate-in">
+            <ServerHeader activeTab={activeTab} setActiveTab={setActiveTab}/>
+            <div className="p-6">
+                {
+                    tabs[activeTab]
+                }
+            </div>
         </div>
     );
  }

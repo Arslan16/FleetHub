@@ -66,7 +66,7 @@ const { server } = useServer();
     }, [server, agent?.id]);
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
             <MonitoringSection
                 title="CPU"
                 metrics={metrics}

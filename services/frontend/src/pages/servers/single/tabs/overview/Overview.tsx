@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Pencil } from "lucide-react"
+import { Pencil, KeyRound, Check, X, Info } from "lucide-react"
 import { useState, useEffect } from "react";
 import DefaultButton from "../../../../../components/DefaultButton";
 import ServerActions from "../../ServerActions";
@@ -97,84 +97,128 @@ function Overview({editing, setEditing}: ServerHeaderProps) {
     }, [server]);
 
     return (
-        <div>
+        <div className="flex flex-col gap-6">
             <ServerActions />
-            <h2 className="flex justify-center font-bold">
-                Информация о сервере
-            </h2>
 
-            <div className="flex justify-end">
-                {
-                    editing ?
-                        <div className="flex gap-4">
-                            <DefaultButton onClick={
-                                () => {
-                                    setEditing(false);
-                                    if (server) setTemporaryFormData(server);
+            <div className="luxe-card rounded-2xl p-6">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                        <Info size={16} className="default-text-accent" />
+                        <h2 className="font-display font-bold text-zinc-100">
+                            Информация о сервере
+                        </h2>
+                    </div>
+
+                    {
+                        editing ?
+                            <div className="flex gap-2">
+                                <button
+                                    className="luxe-btn-ghost !px-3 !py-2 text-sm"
+                                    onClick={
+                                        () => {
+                                            setEditing(false);
+                                            if (server) setTemporaryFormData(server);
+                                        }
+                                    }
+                                >
+                                    <X size={14} />
+                                    Отмена
+                                </button>
+
+                                <DefaultButton onClick={onSaveClick}>
+                                    <Check size={14} />
+                                    Сохранить
+                                </DefaultButton>
+                            </div>
+                        :
+                            <button
+                                className="luxe-btn-ghost !px-3 !py-2"
+                                onClick={ () => {setEditing(!editing)}}
+                            >
+                                <Pencil size={15} />
+                            </button>
+                    }
+                </div>
+
+                <div className="mt-5 flex flex-col divide-y divide-white/5">
+                    {
+                        fields.map((field) => (
+                            <div
+                                key={field.name}
+                                className="grid grid-cols-2 items-center py-3"
+                            >
+                                <span className="luxe-kicker !text-zinc-400 !normal-case !tracking-normal !text-sm !font-medium">
+                                    {field.label}
+                                </span>
+
+                                {
+                                    editing
+                                        ? (
+                                            <input
+                                                className="luxe-input !py-1.5 text-sm"
+                                                value={temporaryFormData?.[field.name] ?? ""}
+                                            onChange={(e) => {
+                                                setTemporaryFormData(prev => {
+                                                    if (!prev) return prev;
+
+                                                    return {
+                                                        ...prev,
+                                                        [field.name]: e.target.value
+                                                    };
+                                                });
+                                            }}
+                                            />
+                                        )
+                                        : (
+                                            <span className="font-mono-luxe text-sm text-zinc-200">
+                                                {server?.[field.name] ?? ""}
+                                            </span>
+                                        )
                                 }
-                            }>Отмена</DefaultButton>
-                            <DefaultButton onClick={onSaveClick}>Сохранить</DefaultButton>
+                            </div>
+                        ))
+                    }
+                </div>
+
+                {
+                    message && (
+                        <div className="mt-4 rounded-lg bg-[#e3b567]/10 border border-[#e3b567]/25 px-3 py-2 text-center text-sm font-medium default-text-accent">
+                            { message }
                         </div>
-                    :
-                        <button className="cursor-pointer py-2" onClick={ () => {setEditing(!editing)}}><Pencil/></button>
+                    )
                 }
             </div>
-            <div className="mx-10 flex flex-col">
-                {
-                    fields.map((field) => (
-                        <div
-                            key={field.name}
-                            className="grid grid-cols-2 py-2 border-b border-gray-100"
-                        >
-                            <span className="font-semibold">
-                                {field.label}
-                            </span>
 
-                            {
-                                editing
-                                    ? (
-                                        <input
-                                            className="default-border rounded px-2 py-1 my-1"
-                                            value={temporaryFormData?.[field.name] ?? ""}
-                                        onChange={(e) => {
-                                            setTemporaryFormData(prev => {
-                                                if (!prev) return prev;
+            <div className="luxe-card rounded-2xl p-6">
+                <div className="flex items-center gap-2.5 mb-5">
+                    <KeyRound size={16} className="default-text-accent" />
+                    <h2 className="font-display font-bold text-zinc-100">
+                        Информация об агенте
+                    </h2>
+                </div>
 
-                                                return {
-                                                    ...prev,
-                                                    [field.name]: e.target.value
-                                                };
-                                            });
-                                        }}
-                                        />
-                                    )
-                                    : (
-                                        <span className="px-2 py-1 my-1">
-                                            {server?.[field.name] ?? ""}
-                                        </span>
-                                    )
-                            }
-                        </div>
-                    ))
-                }
-                <span className="text-center font-bold">{ message }</span>
-                <h2 className="flex justify-center font-bold my-5">
-                    Информация об агенте
-                </h2>
-                <div className="flex gap-4 justify-between items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <input
                         value={ agent?.token ?? ""}
                         type="text" readOnly
-                        className="border rounded py-1 w-[70%]"
+                        className="luxe-input font-mono-luxe text-sm sm:flex-1"
                         placeholder="Авторизационный токен"
                         onChange={(e) => console.log(e)}
                     />
                     {
                         agentHasRegisteredToken ? (
-                            <DefaultButton onClick={ onRevokeAgentToken }>Отозвать токен</DefaultButton>
-                            
+                            <button
+                                className="luxe-btn-ghost !px-4 !py-2.5 text-sm hover:!border-[#f2596b]/40 hover:!text-[#f2596b] hover:!bg-[#f2596b]/10 shrink-0"
+                                onClick={ onRevokeAgentToken }
+                            >
+                                Отозвать токен
+                            </button>
                         ) : (
-                            <DefaultButton onClick={ onGenAgentTokenClick }>Сгенерировать авторизационный токен агента</DefaultButton>
+                            <div className="shrink-0">
+                                <DefaultButton onClick={ onGenAgentTokenClick }>
+                                    Сгенерировать токен
+                                </DefaultButton>
+                            </div>
                         )
                     }
                 </div>
