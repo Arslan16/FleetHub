@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"gitverse.ru/Arslan16/FleetHub/services/agent/collector"
 	"gitverse.ru/Arslan16/FleetHub/services/agent/models"
 )
 
@@ -59,13 +60,18 @@ func SendMetrics(metrics models.HeartbeatPercentage, config models.AgentConfig) 
 }
 
 func SendRegistrationRequest(config models.AgentConfig, token string) error {
-	jsonData, err := json.Marshal(map[string]string{"token": token})
+	osName := collector.GetOS()
+	jsonData, err := json.Marshal(map[string]string{"token": token, "os": osName})
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
 	fmt.Println("API: ", config.ServerData.ApiUrl)
-	response, err := http.Post(config.ServerData.ApiUrl+"/register", "application/json", bytes.NewReader(jsonData))
+	response, err := http.Post(
+		config.ServerData.ApiUrl+"/register",
+		"application/json",
+		bytes.NewReader(jsonData),
+	)
 
 	if err != nil {
 		fmt.Println(`Agent Registration Failed: `, err)

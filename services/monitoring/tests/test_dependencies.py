@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from starlette import status
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
-from database_utils import UsersManager
+from database import UsersManager
 from dependencies import authenticate_user
 from models import Table
 from schemas import UserContext

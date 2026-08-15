@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 from aiormq import AMQPConnectionError
 
 from config import OUTBOX_ASYNC_SESSIONMAKER
-from database_utils import OutboxManager
+from database import OutboxManager
 from logger import logger
 from models import OutboxTable
 from rmq_manager import RabbitMQManager, RABBITMQ_MANAGER

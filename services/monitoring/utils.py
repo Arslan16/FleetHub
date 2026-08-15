@@ -8,7 +8,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from config import RABBITMQ_ASYNC_SESSIONMAKER
-from database_utils import MetricsManager
+from database import MetricsManager
 from logger import logger
 from rmq_manager import RABBITMQ_MANAGER, RABBITMQ_METRICS_QUEUE
 from schemas import RabbitMQQueueData

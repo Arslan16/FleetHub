@@ -10,3 +10,7 @@ export interface LineMetricChartProps {
     unit?: string;
 }
 
+
+export type MetricMode =
+    | "percent"
+    | "value"

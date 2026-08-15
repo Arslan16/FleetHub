@@ -38,9 +38,10 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 from starlette import status
 
-from database_utils import ServersManager
+from database import ServersManager
 from dependencies import (
     auto_upsert_user,
+    authenticate_service,
     authenticate_user,
     get_servers_manager
 )
@@ -49,6 +50,7 @@ from schemas import (
     Server,
     ServerId,
     UpdateServer,
+    UpdateServerOS,
     server_model_json
 )
 from logger import logger
@@ -56,7 +58,10 @@ from models import ServerTable
 
 
 api_rt: APIRouter = APIRouter(prefix="/api", dependencies=[Depends(auto_upsert_user)])
-"Роутер отвечающий за API сервиса сервреров. CRUD операции"
+"Роутер отвечающий за публичное API сервиса сервреров. CRUD операции"
+
+enternal_api_rt: APIRouter = APIRouter(prefix="/enternal")
+"Роутер отвечающий за внутреннее API сервиса, операции между сервисами"
 
 
 @api_rt.get("/create")
@@ -396,6 +401,49 @@ async def check_ownership_post_handler(
     )
 
 
+@enternal_api_rt.post("/update-os-info", dependencies=[Depends(authenticate_service)])
+async def update_os_info_post_handler(
+    request: Request,
+    data: UpdateServerOS,
+    manager: ServersManager = Depends(get_servers_manager)
+) -> JSONResponse:
+    """
+    Обновляет информацию об операционной системе сервера.
+
+    Args:
+        request: HTTP-запрос для получения информации о запросе.
+        data: Данные с идентификатором сервера и названием ОС.
+        manager: Менеджер для работы с данными серверов.
+
+    Returns:
+        JSONResponse: Результат обновления информации об ОС.
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "server_id": data.id,
+        "os": data.os
+    }
+    logger.info("Запрос на обновление ОС сервера", log_data)
+
+    result = await manager.update_server_os_by_server_id(data.id, data.os)
+    if result is True:
+        return JSONResponse(
+            {
+                "ok": True
+            },
+            status_code=status.HTTP_200_OK
+        )
+    else:
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "Enternal Server Error"
+            },
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
 __all__: list[str] = [
-    "api_rt"
+    "api_rt",
+    "enternal_api_rt"
 ]

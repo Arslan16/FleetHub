@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
-from database_utils import AgentManager
+from database import AgentManager
 from dependencies import (
     async_session_generator,
     authenticate_agent,
@@ -100,11 +100,11 @@ async def test_success_gen_token_and_register(ac: AsyncClient, server_id: int):
     assert resp.json()["token"] == repeat_resp.json()["token"]
     token: str = resp.json()["token"]
     assert len(token) == default_uuid_hex_lenght
-    resp = await ac.post("/register", json={"token": token})
+    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
     assert resp.status_code == status.HTTP_200_OK
 
     # Проверка на то что токен пропал из редис после регистрации
-    resp = await ac.post("/register", json={"token": token})
+    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
     assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
 
@@ -116,13 +116,13 @@ async def test_repeat_registration(ac: AsyncClient, server_id: int):
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert "token" in resp.json()
     token: str = resp.json()["token"]
-    resp = await ac.post("/register", json={"token": token})
+    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
     assert resp.status_code == status.HTTP_200_OK
 
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert "token" in resp.json()
     token: str = resp.json()["token"]
-    resp = await ac.post("/register", json={"token": token})
+    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
     assert resp.status_code == status.HTTP_409_CONFLICT
 
 
@@ -144,7 +144,7 @@ async def test_bad_db_write_record(ac: AsyncClient, monkeypatch: pytest.MonkeyPa
         bad_create_agent
     )
 
-    resp = await ac.post("/register", json={"token": token})
+    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
     assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
 
 
@@ -159,7 +159,7 @@ async def test_get_token(ac: AsyncClient, server_id: int):
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert "token" in resp.json()
     token: str = resp.json()["token"]
-    resp = await ac.post("/register", json={"token": token})
+    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
     assert resp.status_code == status.HTTP_200_OK
 
     resp = await ac.post("/get-agent-info", json={"id": server_id})

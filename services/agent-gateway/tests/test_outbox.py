@@ -4,7 +4,7 @@ import pytest_asyncio
 import contextlib
 import uuid
 
-from database_utils import OutboxManager
+from database import OutboxManager
 from rmq_manager import RABBITMQ_METRICS_QUEUE, RABBITMQ_MANAGER
 from models import Table
 from utils import (

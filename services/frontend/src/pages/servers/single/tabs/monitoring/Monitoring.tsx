@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 
 import { getMetrics } from "../../../../../api/monitoring";
 import { useServer } from "../../../../../context/ServerContext";
-import LineMetricChart from "./LineChart";
+import MonitoringSection from "./MonitoringSection";
 
 import type { Metric } from "../../../../../types/metrics";
 import { useAgent } from "../../../../../context/AgentContex";
@@ -65,33 +65,30 @@ const { server } = useServer();
         return () => clearInterval(interval);
     }, [server, agent?.id]);
 
-    const cpu = metrics.filter(
-        (metric) => metric.code === "cpu_percent",
-    );
-
-    const ram = metrics.filter(
-        (metric) => metric.code === "ram_percent",
-    );
-
-    const disk = metrics.filter(
-        (metric) => metric.code === "disk_percent",
-    );
-
     return (
-        <div className="grid w-full min-w-0 grid-cols-1 gap-4 pb-10 pt-5">
-            <LineMetricChart
+        <div className="flex flex-col gap-3">
+            <MonitoringSection
                 title="CPU"
-                metrics={cpu}
+                metrics={metrics}
+                percentCode="cpu_percent"
+                valueCode="cpu_value"
+                valueUnit="%"
             />
 
-            <LineMetricChart
+            <MonitoringSection
                 title="RAM"
-                metrics={ram}
+                metrics={metrics}
+                percentCode="ram_percent"
+                valueCode="ram_value"
+                valueUnit="MB"
             />
 
-            <LineMetricChart
-                title="Disk"
-                metrics={disk}
+            <MonitoringSection
+                title="DISK"
+                metrics={metrics}
+                percentCode="disk_percent"
+                valueCode="disk_value"
+                valueUnit="GB"
             />
         </div>
     );

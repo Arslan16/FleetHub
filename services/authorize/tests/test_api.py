@@ -7,7 +7,7 @@ from httpx import ASGITransport, AsyncClient
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from main import app
-from database_utils import UsersManager
+from database import UsersManager
 from dependencies import async_session_generator
 from models import Table
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,8 +99,8 @@ async def test_register_fail(monkeypatch, ac):
     async def fake_create(*args, **kwargs):
         return None
 
-    monkeypatch.setattr("database_utils.UsersManager.is_user_exists", fake_exists)
-    monkeypatch.setattr("database_utils.UsersManager.create_user", fake_create)
+    monkeypatch.setattr("database.UsersManager.is_user_exists", fake_exists)
+    monkeypatch.setattr("database.UsersManager.create_user", fake_create)
 
     resp = await ac.post("/register", json={"login": "xxxxxxxxxxxxxx", "password": "12345678"})
     assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR

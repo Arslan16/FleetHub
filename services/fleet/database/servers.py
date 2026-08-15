@@ -310,6 +310,25 @@ class ServersManager:
             )
             return False
 
+    async def update_server_os_by_server_id(
+        self,
+        server_id: int,
+        os: str
+    ) -> bool:
+        try:
+            stmt: Update = update(
+                ServerTable
+            ).where(
+                ServerTable.id == server_id
+            ).values(
+                os=os
+            )
+            await self.session.execute(stmt)
+            return True
+        except Exception as exc:
+            logger.exception(exc)
+            return False
+
 
 __all__: list[str] = [
     "ServersManager"

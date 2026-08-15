@@ -5,8 +5,9 @@ from fastapi import HTTPException
 from starlette import status
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
-from database_utils import UsersManager
+from database import UsersManager
 from dependencies import authenticate_user
+from http_client import HTTP
 from models import Table
 from schemas import UserContext
 from utils import wait_for_engine_connect
@@ -14,18 +15,13 @@ from utils import wait_for_engine_connect
 
 @pytest.mark.asyncio
 async def test_authenticate_successful(monkeypatch):
-    class MockClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self, exc_type, exc, tb):
-            return None
-        async def post(self, *args, **kwargs):
-            return httpx.Response(status.HTTP_200_OK, json={"ok": True, "id": 1, "role": "client"})
-
     class MockRequest:
         cookies = None
 
-    monkeypatch.setattr(httpx, "AsyncClient", MockClient)
+    async def fake_response(*args, **kwargs):
+        return httpx.Response(status.HTTP_200_OK, json={"ok": True, "id": 1, "role": "client"})
+
+    monkeypatch.setattr(HTTP.client, "post", fake_response)
     #with pytest.raises(HTTPException) as exc_info:
     user_context = await authenticate_user(MockRequest)
     assert isinstance(user_context, UserContext)
@@ -35,19 +31,13 @@ async def test_authenticate_successful(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_authenticate_unsuccessful(monkeypatch):
-    class MockClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self, exc_type, exc, tb):
-            return None
-        async def post(self, *args, **kwargs):
-            return httpx.Response(status.HTTP_401_UNAUTHORIZED)
-
     class MockRequest:
         cookies = None
 
-    monkeypatch.setattr(httpx, "AsyncClient", MockClient)
-    #with pytest.raises(HTTPException) as exc_info:
+    async def fake_response(*args, **kwargs):
+        return httpx.Response(status.HTTP_401_UNAUTHORIZED)
+
+    monkeypatch.setattr(HTTP, "authorize_user", fake_response)
     with pytest.raises(HTTPException) as exc_info:
         await authenticate_user(MockRequest)
 

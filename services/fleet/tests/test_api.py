@@ -8,7 +8,7 @@ from starlette import status
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from main import app
-from dependencies import async_session_generator, authenticate_user
+from dependencies import async_session_generator, authenticate_user, authenticate_service
 from models import Table
 from schemas import server_model_json, UserContext, Server, UpdateServer
 
@@ -24,7 +24,12 @@ async def fake_admin_user():
     return UserContext(id=1, role=UserContext.UserRoles.admin.value)
 
 
+async def fake_authenticate_service():
+    return True
+
+
 app.dependency_overrides[authenticate_user] = fake_admin_user
+app.dependency_overrides[authenticate_service] = fake_authenticate_service
 
 
 @pytest_asyncio.fixture(scope="function")
@@ -45,7 +50,7 @@ async def session():
 async def ac(session: AsyncSession):
     app.dependency_overrides[async_session_generator] = lambda: session
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test/api") as ac:
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
 
     app.dependency_overrides.pop(async_session_generator, None)
@@ -53,7 +58,7 @@ async def ac(session: AsyncSession):
 
 @pytest.mark.asyncio
 async def test_create_server_get_handler(ac: AsyncClient):
-    response = await ac.get("/create")
+    response = await ac.get("/api/create")
     assert response.status_code == status.HTTP_200_OK
     assert response.json() == server_model_json
 
@@ -67,14 +72,14 @@ async def test_create_server_post_handler(ac: AsyncClient, server: Server):
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
     response = await ac.post(
-        "/create",
+        "/api/create",
         json=server.model_dump()
     )
     assert response.status_code == status.HTTP_200_OK
     assert "id" in response.json()
     server_id: int = response.json()['id']
     response = await ac.post(
-        "/get-full-info",
+        "/api/get-full-info",
         json={
             "id": server_id
         }
@@ -83,12 +88,12 @@ async def test_create_server_post_handler(ac: AsyncClient, server: Server):
     assert response.json()['server']['domain'] == server.domain
 
     response = await ac.get(
-        "/list"
+        "/api/list"
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = await ac.post(
-        "/delete",
+        "/api/delete",
         json={
             "id": server_id
         }
@@ -106,7 +111,7 @@ async def test_update_server_post_handler(ac: AsyncClient, server: Server):
         await conn.run_sync(Table.metadata.create_all)
 
     response = await ac.post(
-        "/create",
+        "/api/create",
         json=server.model_dump()
     )
     assert response.status_code == status.HTTP_200_OK
@@ -121,13 +126,13 @@ async def test_update_server_post_handler(ac: AsyncClient, server: Server):
         agent_id=server.agent_id
     )
     response = await ac.post(
-        "/update",
+        "/api/update",
         json=another_server.model_dump()
     )
     assert response.status_code == status.HTTP_200_OK
 
     response = await ac.post(
-        "/get-full-info",
+        "/api/get-full-info",
         json={
             "id": server_id
         }
@@ -147,7 +152,7 @@ async def test_check_ownership(ac: AsyncClient, server: Server):
         await conn.run_sync(Table.metadata.create_all)
 
     response = await ac.post(
-        "/create",
+        "/api/create",
         json=server.model_dump()
     )
     assert response.status_code == status.HTTP_200_OK
@@ -155,15 +160,103 @@ async def test_check_ownership(ac: AsyncClient, server: Server):
     server_id: int = response.json()['id']
 
     response = await ac.post(
-        "/check-ownership",
+        "/api/check-ownership",
         json={"id": server_id}
     )
 
     assert response.status_code == status.HTTP_200_OK
 
     response = await ac.post(
-        "/check-ownership",
+        "/api/check-ownership",
         json={"id": server_id+1}
     )
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.asyncio
+@given(server=server_factory)
+@settings(**my_hypothesis_settings)
+async def test_update_server_os_post_handler(
+    ac: AsyncClient,
+    server: Server
+):
+    await wait_for_engine_connect(ASYNC_ENGINE)
+
+    async with ASYNC_ENGINE.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
+
+    response = await ac.post(
+        "/api/create",
+        json=server.model_dump()
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    server_id: int = response.json()["id"]
+
+    response = await ac.post(
+        "/enternal/update-os-info",
+        json={
+            "id": server_id,
+            "os": "Ubuntu 24.04"
+        }
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {
+        "ok": True
+    }
+
+    response = await ac.post(
+        "/api/get-full-info",
+        json={
+            "id": server_id
+        }
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["server"]["os"] == "Ubuntu 24.04"
+
+
+@pytest.mark.asyncio
+@given(server=server_factory)
+@settings(**my_hypothesis_settings)
+async def test_update_server_os_post_handler_exception(
+    ac: AsyncClient,
+    session: AsyncSession,
+    server: Server,
+    monkeypatch
+):
+    await wait_for_engine_connect(ASYNC_ENGINE)
+
+    async with ASYNC_ENGINE.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
+
+    response = await ac.post(
+        "/api/create",
+        json=server.model_dump()
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    server_id: int = response.json()["id"]
+
+    async def fake_execute(*args, **kwargs):
+        raise Exception("Database error")
+
+    monkeypatch.setattr(session, "execute", fake_execute)
+
+    response = await ac.post(
+        "/enternal/update-os-info",
+        json={
+            "id": server_id,
+            "os": "Ubuntu 24.04"
+        }
+    )
+
+    assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+    assert response.json() == {
+        "ok": False,
+        "error": "Enternal Server Error"
+    }

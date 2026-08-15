@@ -26,9 +26,6 @@ function LineMetricChart({
 
     return (
         <div className="w-full min-w-0 rounded-xl border border-gray-700 bg-gray-900 p-4">
-            <h3 className="mb-4 text-lg font-semibold text-gray-100">
-                {title}
-            </h3>
 
             <div className="h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">

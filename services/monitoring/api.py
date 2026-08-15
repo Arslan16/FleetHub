@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
 
 from schemas import AgentMetricsRequest
-from database_utils import MetricsManager
+from database import MetricsManager
 from dependencies import get_metrics_manager
 
 

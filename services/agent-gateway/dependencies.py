@@ -7,21 +7,15 @@
     - аутентификация и синхронизация данных пользователя через сервис авторизации;
     - работа с Redis.
 """
-import httpx
-
 from collections.abc import AsyncGenerator
 
 from redis.asyncio import Redis
 from fastapi import Depends, Request, HTTPException, status, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import (
-    FASTAPI_ASYNC_SESSIONMAKER,
-    AUTHORIZE_SERVICE_URL,
-    FLEET_SERVICE_URL,
-    REDIS
-)
-from database_utils import UsersManager, AgentManager, OutboxManager
+from config import FASTAPI_ASYNC_SESSIONMAKER, REDIS
+from database import UsersManager, AgentManager, OutboxManager
+from http_client import HTTP
 from logger import logger
 from models import AgentTable
 from rmq_manager import RabbitMQManager, RABBITMQ_MANAGER
@@ -81,17 +75,7 @@ async def authenticate_user(request: Request) -> UserContext:
     Returns:
         context (UserContext): Информация о пользователе
     """
-    auth_service_url = f"{AUTHORIZE_SERVICE_URL}/api/check"
-
-    async with httpx.AsyncClient() as client:
-        try:
-            resp: httpx.Response = await client.post(auth_service_url, cookies=request.cookies)
-        except httpx.RequestError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Authorization service unavailable"
-            ) from exc
-
+    resp = await HTTP.authorize_user(request.cookies)
     if resp.status_code == status.HTTP_200_OK:
         try:
             data = resp.json()
@@ -290,23 +274,7 @@ async def check_server_ownership(
             - 502: Fleet вернул некорректный ответ;
             - 503: сервис Fleet недоступен.
     """
-    fleet_service_url = f"{FLEET_SERVICE_URL}/api/check-ownership"
-
-    try:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(
-                fleet_service_url,
-                json={
-                    "id": data.id
-                },
-                cookies=request.cookies
-            )
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Fleet service unavailable",
-        ) from exc
-
+    resp = await HTTP.check_server_ownership(data.id, request.cookies)
     if resp.status_code == status.HTTP_200_OK:
         return user
 

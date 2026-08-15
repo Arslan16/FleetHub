@@ -28,7 +28,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 from starlette import status
 
-from database_utils import AgentManager, OutboxManager
+from database import AgentManager, OutboxManager
 from dependencies import (
     authenticate_user,
     authenticate_agent,
@@ -38,6 +38,7 @@ from dependencies import (
     get_outbox_manager,
     check_server_ownership
 )
+from http_client import HTTP
 from logger import logger
 from models import AgentTable
 from rmq_manager import RabbitMQManager, RABBITMQ_METRICS_QUEUE
@@ -171,6 +172,7 @@ async def register_agent_post_handler(
                     logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
                     await redis.delete(data.token)
                     await redis.delete(generate_token_redis_key(server_data.user_id, server_data.server_id))
+                    await HTTP.send_fleet_os_info(server_data.server_id, data.os)
                     return JSONResponse({"ok": True}, status_code=status.HTTP_200_OK)
                 else:
                     logger.error("Агента зарегистрировать не удалось!", log_data)

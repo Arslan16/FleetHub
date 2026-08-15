@@ -1,6 +1,29 @@
 # FleetHub ChangeLog
 ---
 
+## 0.7.0 - 2026-08-15 (18:53)
+
+### Added
+
+1. В сервисе `agent` добавил определение ОС и отправку при регистрации 
+2. В сервисе `fleet` добавил эндпоинт `/update-os-info` для обновления ОС на сервере от `agent-gateway` и тесты для него в `tests`
+3. В сервисе `fleet` добавил новый `APIRouter` с `prefix` - `/enternal`
+4. В сервисе `fleet` добавил `dependency` `authorize_service` с проверкой общего секрета
+5. В сервисе `fleet` в `config` и секреты добавил `AGENT_GATEWAY_SHARED_SECRET`
+6. В сервисе `agent-gateway` в `config` и секреты добавил `FLEET_SHARED_SECRET`
+
+### Changed
+
+1. Файл `docs/LICENSE` перемещен в корень проекта
+2. В сервисе `monitoring` в `migrations.versions` в `init` миграции добавил `SELECT create_hypertable`
+3. В сервисе `agent-gateway` в эндпоинте `/register` в необходимые данные добавил `os`
+4. Во всех python сервисах переименовал папку `database_utils` в `database`
+5. В сервисе `authorize` файл `database_utils.py` заменил на папку `database` с файлом `users.py` для единого стиля между сервисами
+6. В сервисах `agent-gateway` и `fleet` добавил файл `http_client.py` с экземпляром `HTTP` и в `dependencies.py` в `authorize_user` `check_server_ownership` использовал его вместо `httpx.AsyncClient`
+7. В сервисах `agent-gateway` и `fleet` в `tests` соответственно изменил `Mock` под новый `HTTP`
+
+---
+
 ## 0.6.3 - 2026-08-14 (14:04)
 
 ### Changed
@@ -182,6 +205,14 @@
 
 ---
 
+## 0.2.10 - 2026-08-10 (13:24)
+
+### Added
+
+1. В `docs/SYSTEM_REQUIREMENTS.md` добавил блок `Ubuntu Quick Install` с описанием команд для установки зависимостей
+
+---
+
 ## 0.2.9 - 2026-08-09 (00:54)
 
 Для сервиса `fleet` довел `coverage` тестов до 83%
@@ -200,14 +231,6 @@
 ### Fixed
 
 1. В сервисе `fleet` в `database_utils.users` у функции `get_user_ids_by_status` исправил анотацию `-> list[str]` на `-> list[int]`
-
----
-
-## 0.2.10 - 2026-08-10 (13:24)
-
-### Added
-
-1. В `docs/SYSTEM_REQUIREMENTS.md` добавил блок `Ubuntu Quick Install` с описанием команд для установки зависимостей
 
 ---
 
@@ -241,19 +264,19 @@
 
 ---
 
-## 0.2.5 - 2026-08-07 (22:10)
-
-### Added
-
-1. В `docs/README.md` добавлен раздел `Объяснение Makefile` с описанием действий таргетов из корневого Makefile
-
----
-
 ## 0.2.6 - 2026-08-07 (23:00)
 
 ### Added
 
 1. Добавил лицензию `PolyForm Noncommercial License 1.0.0` в `docs/LICENSE`
+
+---
+
+## 0.2.5 - 2026-08-07 (22:10)
+
+### Added
+
+1. В `docs/README.md` добавлен раздел `Объяснение Makefile` с описанием действий таргетов из корневого Makefile
 
 ---
 
@@ -274,7 +297,6 @@
 1. В `docs/DIAGRAMS.md` добавлены `ER-Диаграммы` базы данных каждого сервиса
 
 ---
-
 
 ## 0.2.2 - 2026-08-07 (20:41)
 

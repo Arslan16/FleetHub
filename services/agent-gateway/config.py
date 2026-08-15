@@ -98,6 +98,9 @@ REDIS_PORT: int = int(os.getenv("REDIS_PORT", "6379"))
 REDIS: Redis = Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
 "Экземпляр подключения к redis"
 
+FLEET_SHARED_SECRET: str = os.getenv("FLEET_SHARED_SECRET")
+"Токен для авторизации между сервисами fleet и agent-gateway"
+
 
 __all__: list[str] = [
     "PROJECT_NAME",

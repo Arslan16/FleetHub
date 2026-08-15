@@ -6,15 +6,14 @@
     - получение менеджеров пользователей и серверов;
     - аутентификация и синхронизация данных пользователя через сервис авторизации;
 """
-import httpx
-
 from collections.abc import AsyncGenerator
 
-from fastapi import Depends, Request, HTTPException, status
+from fastapi import Depends, Request, HTTPException, status, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import FASTAPI_ASYNC_SESSIONMAKER, AUTHORIZE_SERVICE_URL
-from database_utils import UsersManager, ServersManager
+from config import FASTAPI_ASYNC_SESSIONMAKER, AGENT_GATEWAY_SHARED_SECRET
+from database import UsersManager, ServersManager
+from http_client import HTTP
 from schemas import UserContext
 from logger import logger
 
@@ -72,16 +71,7 @@ async def authenticate_user(request: Request) -> UserContext:
     Returns:
         context (UserContext): Информация о пользователе
     """
-    auth_service_url = f"{AUTHORIZE_SERVICE_URL}/api/check"
-
-    async with httpx.AsyncClient() as client:
-        try:
-            resp = await client.post(auth_service_url, cookies=request.cookies)
-        except httpx.RequestError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Authorization service unavailable"
-            ) from exc
+    resp = await HTTP.authorize_user(request.cookies)
 
     if resp.status_code == status.HTTP_200_OK:
         try:
@@ -156,6 +146,27 @@ async def get_servers_manager(
         raise
     finally:
         await session.close()
+
+
+async def authenticate_service(
+    authorization: str | None = Header(default=None),
+) -> None:
+    """
+    Проверяет авторизацию межсервисного запроса.
+
+    Args:
+        authorization: Заголовок Authorization с общим секретом сервиса.
+
+    Raises:
+        HTTPException: Если переданные сервисные credentials некорректны.
+    """
+    expected = f"Bearer {AGENT_GATEWAY_SHARED_SECRET}"
+
+    if authorization != expected:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid service credentials",
+        )
 
 
 __all__: list[str] = [

@@ -73,6 +73,9 @@ class RegisterAgent(BaseModel):
     token: str
     """Одноразовый регистрационный токен агента."""
 
+    os: str
+    """Операционная система на которой развернут агент"""
+
 
 __all__: list[str] = [
     "UserContext",

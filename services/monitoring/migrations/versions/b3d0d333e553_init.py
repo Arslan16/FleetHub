@@ -28,6 +28,13 @@ def upgrade() -> None:
     sa.Column('value', sa.Double(), nullable=False),
     sa.PrimaryKeyConstraint('created_at', 'agent_id', 'code')
     )
+    op.execute("""
+        SELECT create_hypertable(
+            't_metrics',
+            'created_at',
+            if_not_exists => TRUE
+        );
+    """)
     op.create_index('ix_code_created_at', 't_metrics', ['code', 'created_at'], unique=False)
     op.create_index('ix_metrics_agent_created_at', 't_metrics', ['agent_id', 'created_at'], unique=False)
     op.create_table('t_users',
@@ -36,7 +43,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     # ### end Alembic commands ###
-
 
 def downgrade() -> None:
     """Downgrade schema."""

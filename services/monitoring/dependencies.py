@@ -19,7 +19,7 @@ from config import (
     AUTHORIZE_SERVICE_URL,
     FLEET_SERVICE_URL
 )
-from database_utils import MetricsManager, UsersManager
+from database import MetricsManager, UsersManager
 from logger import logger
 from schemas import UserContext, ServerId
 

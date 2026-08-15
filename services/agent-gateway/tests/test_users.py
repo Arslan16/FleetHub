@@ -1,7 +1,7 @@
 import pytest
 import pytest_asyncio
 
-from database_utils import UsersManager
+from database import UsersManager
 from models import Table
 from schemas import UserContext
 from utils import wait_for_engine_connect

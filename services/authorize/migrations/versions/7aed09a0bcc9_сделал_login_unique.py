@@ -5,17 +5,16 @@ Revises: f98d19db6e20
 Create Date: 2026-08-14 02:12:23.531629
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 from alembic import op
-import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
 revision: str = '7aed09a0bcc9'
-down_revision: Union[str, Sequence[str], None] = 'f98d19db6e20'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = 'f98d19db6e20'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

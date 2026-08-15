@@ -1,7 +1,7 @@
 import pytest
 import pytest_asyncio
 
-from database_utils import ServersManager
+from database import ServersManager
 from models import Table
 from utils import wait_for_engine_connect
 

@@ -2,7 +2,7 @@ import pytest
 import pytest_asyncio
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
-from database_utils import AgentManager
+from database import AgentManager
 from models import Table
 from utils import wait_for_engine_connect
 

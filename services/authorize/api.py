@@ -28,7 +28,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 
 from config import JWT_EXP_TIME
-from database_utils import UsersManager
+from database import UsersManager
 from dependencies import get_users_manager, get_current_user
 from utils import create_access_token
 from schemas import LoginDataModel, UserContext
