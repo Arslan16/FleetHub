@@ -20,28 +20,22 @@ function getSectionIcon(title: string) {
 function MonitoringSection({
     title,
     metrics,
-    percentCode,
-    valueCode,
+    code,
     valueUnit,
 }: {
     title: string;
     metrics: Metric[];
-    percentCode: string;
-    valueCode: string;
+    code: string;
     valueUnit: string;
 }) {
     const [open, setOpen] = useState(false);
     const [mode, setMode] = useState<MetricMode>("percent");
 
-    const code = mode === "percent"
-        ? percentCode
-        : valueCode;
-
     const filteredMetrics = metrics.filter(
         metric => metric.code === code
     );
 
-    const latest = filteredMetrics[filteredMetrics.length - 1];
+    const latest = filteredMetrics.at(-1);
 
     return (
         <div className="luxe-card w-full overflow-hidden rounded-2xl">
@@ -53,22 +47,26 @@ function MonitoringSection({
                 >
                     <ChevronRight
                         size={16}
-                        className={`text-zinc-500 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
+                        className={`text-zinc-500 transition-transform duration-200 ${
+                            open ? "rotate-90" : ""
+                        }`}
                     />
 
                     <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e3b567]/10 border border-[#e3b567]/20 default-text-accent">
                         {getSectionIcon(title)}
                     </span>
 
-                    <span className="font-display font-semibold text-zinc-100">{title}</span>
+                    <span className="font-display font-semibold text-zinc-100">
+                        {title}
+                    </span>
 
-                    {
-                        latest && (
-                            <span className="font-mono-luxe text-sm text-zinc-400">
-                                {latest.value}{mode === "percent" ? "%" : ` ${valueUnit}`}
-                            </span>
-                        )
-                    }
+                    {latest && (
+                        <span className="font-mono-luxe text-sm text-zinc-400">
+                            {mode === "percent"
+                                ? `${latest.data.percent}%`
+                                : `${latest.data.value} ${valueUnit}`}
+                        </span>
+                    )}
                 </button>
 
                 <MetricToggle
@@ -80,8 +78,10 @@ function MonitoringSection({
             {open && (
                 <div className="border-t border-white/5 p-4">
                     <LineMetricChart
+                        key={`${code}-${mode}`}
                         title={title}
                         metrics={filteredMetrics}
+                        mode={mode}
                         unit={mode === "percent" ? "%" : valueUnit}
                     />
                 </div>

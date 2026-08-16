@@ -25,7 +25,7 @@ func NewRequest(method, url string, body io.Reader, token string) (*http.Request
 	return req, nil
 }
 
-func SendMetrics(metrics models.HeartbeatPercentage, config models.AgentConfig) error {
+func SendMetrics(metrics models.Heartbeat, config models.AgentConfig) error {
 	jsonData, err := json.Marshal(metrics)
 	if err != nil {
 		fmt.Println("JSON error:", err)

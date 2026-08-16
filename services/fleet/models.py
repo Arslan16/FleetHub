@@ -20,7 +20,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, String, DateTime
+from sqlalchemy import BigInteger, String, DateTime, Float
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.ext.asyncio import AsyncAttrs
 
@@ -80,6 +80,10 @@ class ServerTable(Table):
     os: Mapped[str] = mapped_column(String, nullable=True)
     agent_id: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=True)
+    cpu_cores: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    cpu_max_frequency_ghz: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ram_total_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    disk_total_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 

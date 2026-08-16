@@ -9,26 +9,32 @@ import {
 } from "recharts";
 
 import type { LineMetricChartProps } from "../../../../../types/metrics";
+import { useId } from "react";
 
 function LineMetricChart({
     metrics,
     title,
+    mode,
     unit = "%",
 }: LineMetricChartProps) {
-    const data = metrics.map((metric) => ({
+    const LineGradieid = `luxeLineStroke-${useId()}`;
+    const data = metrics.map((metric) => (
+    {
         time: new Date(metric.created_at).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
         }),
-        value: metric.value,
+        value: mode === "percent"
+            ? metric.data.percent
+            : metric.data.value,
     }));
 
     return (
         <div className="w-full min-w-0 rounded-xl border border-white/5 bg-black/20 p-4">
 
             <div className="h-64 w-full min-w-0">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={50}>
                     <LineChart
                         data={data}
                         margin={{
@@ -39,7 +45,14 @@ function LineMetricChart({
                         }}
                     >
                         <defs>
-                            <linearGradient id="luxeLineStroke" x1="0" y1="0" x2="1" y2="0">
+                            <linearGradient
+                                id={LineGradieid}
+                                gradientUnits="userSpaceOnUse"
+                                x1="0"
+                                y1="0"
+                                x2="100%"
+                                y2="0"
+                            >
                                 <stop offset="0%" stopColor="#f3cd8a" />
                                 <stop offset="100%" stopColor="#e3b567" />
                             </linearGradient>
@@ -63,7 +76,14 @@ function LineMetricChart({
                         />
 
                         <YAxis
-                            domain={[0, 100]}
+                            domain={
+                                mode === "percent"
+                                    ? [0, 100]
+                                    : [
+                                        (dataMin: number) => (dataMin === undefined ? 0 : dataMin - Math.max(1, Math.abs(dataMin) * 0.05)),
+                                        (dataMax: number) => (dataMax === undefined ? 1 : dataMax + Math.max(1, Math.abs(dataMax) * 0.05)),
+                                    ]
+                            }
                             tick={{
                                 fill: "#71717a",
                                 fontSize: 11,
@@ -71,7 +91,11 @@ function LineMetricChart({
                             }}
                             axisLine={false}
                             tickLine={false}
-                            tickFormatter={(value) => `${value}%`}
+                            tickFormatter={(value) =>
+                                mode === "percent"
+                                    ? `${value}%`
+                                    : `${value}${unit}`
+                            }
                         />
 
                         <Tooltip
@@ -97,9 +121,10 @@ function LineMetricChart({
                         <Line
                             type="monotone"
                             dataKey="value"
-                            stroke="url(#luxeLineStroke)"
+                            stroke={`url(#${LineGradieid})`}
                             strokeWidth={2.5}
                             dot={false}
+                            isAnimationActive={false}
                             activeDot={{
                                 r: 5,
                                 fill: "#f3cd8a",

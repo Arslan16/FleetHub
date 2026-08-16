@@ -1,7 +1,7 @@
 .PHONY: tests test-db clean-db
 
 POSTGRES_CONTAINER = monitoring_test_db
-POSTGRES_IMAGE = postgres:17
+POSTGRES_IMAGE = timescale/timescaledb:2.28.3-pg17
 
 DB_HOST = localhost
 DB_PORT = 5535

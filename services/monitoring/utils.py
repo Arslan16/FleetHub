@@ -37,21 +37,41 @@ async def cancel_async_task(task: asyncio.Task | None):
 async def accept_metrics(
     message: aio_pika.IncomingMessage
 ):
+    """
+    Обрабатывает сообщение с метриками агента из RabbitMQ.
+
+    Сообщение валидируется через RabbitMQQueueData, после чего каждая
+    метрика агента сохраняется в базе данных через MetricsManager.
+    Обработка сообщения и транзакция базы данных выполняются в рамках
+    одного контекста.
+
+    Args:
+        message (aio_pika.IncomingMessage): Входящее сообщение RabbitMQ с сериализованными метриками.
+
+    Raises:
+        asyncio.CancelledError: Если обработка была отменена во время
+            завершения приложения.
+        Exception: Если произошла ошибка валидации сообщения, сохранения
+            метрик или фиксации транзакции.
+    """
     try:
         async with message.process(), RABBITMQ_ASYNC_SESSIONMAKER() as session:
             manager = MetricsManager(session)
+
             rmq_data: RabbitMQQueueData = RabbitMQQueueData.model_validate_json(message.body)
-            for code, value in rmq_data.metrics.model_dump().items():
+
+            for code, data in rmq_data.metrics.model_dump().items():
                 await manager.create(
                     agent_id=rmq_data.agent_id,
                     code=code,
-                    value=value
+                    data=data,
                 )
             await session.commit()
     except asyncio.CancelledError:
         # Фоновые таски могут быть отменены при shutdown loop
         logger.warning("Callback on_message был отменён")
         raise
+
     except Exception as exc:
         # Любые другие ошибки при обработке сообщения
         logger.exception(exc)
@@ -106,6 +126,7 @@ async def wait_for_engine_connect(
         except (
             OSError,
             asyncpg.CannotConnectNowError,
+            asyncpg.ConnectionDoesNotExistError,
             ConnectionResetError,
             OperationalError
         ) as exc:

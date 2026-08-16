@@ -27,7 +27,7 @@
 
 * {
     scrollbar-color: var(--gold-600) transparent;
-    scrollbar-width: thin;
+    scrollbar-width: initial;
 }
 
 ::-webkit-scrollbar {

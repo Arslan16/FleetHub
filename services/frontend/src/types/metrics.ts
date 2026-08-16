@@ -1,16 +1,19 @@
 export interface Metric {
     created_at: string;
     code: string;
-    value: number;
+    data: {
+        percent: number,
+        value: number
+    };
 }
-
-export interface LineMetricChartProps {
-    metrics: Metric[];
-    title: string;
-    unit?: string;
-}
-
 
 export type MetricMode =
     | "percent"
     | "value"
+
+export interface LineMetricChartProps {
+    metrics: Metric[];
+    title: string;
+    mode: MetricMode;
+    unit?: string;
+}

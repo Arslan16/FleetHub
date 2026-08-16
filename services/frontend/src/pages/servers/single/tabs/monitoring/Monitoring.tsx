@@ -70,24 +70,21 @@ const { server } = useServer();
             <MonitoringSection
                 title="CPU"
                 metrics={metrics}
-                percentCode="cpu_percent"
-                valueCode="cpu_value"
-                valueUnit="%"
+                code="cpu"
+                valueUnit="GHz"
             />
 
             <MonitoringSection
                 title="RAM"
                 metrics={metrics}
-                percentCode="ram_percent"
-                valueCode="ram_value"
+                code="ram"
                 valueUnit="MB"
             />
 
             <MonitoringSection
                 title="DISK"
                 metrics={metrics}
-                percentCode="disk_percent"
-                valueCode="disk_value"
+                code="disk"
                 valueUnit="GB"
             />
         </div>

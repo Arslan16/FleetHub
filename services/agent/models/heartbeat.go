@@ -1,12 +1,12 @@
 package models
 
-type Heartbeat struct {
-	CPU float64 `json:"cpu"`
-	RAM float64 `json:"ram"`
+type ResourceMetric struct {
+	Percent float64 `json:"percent"`
+	Value   float64 `json:"value"`
 }
 
-type HeartbeatPercentage struct {
-	CPUPercent  float64 `json:"cpu_percent"`
-	RAMPercent  float64 `json:"ram_percent"`
-	DiskPercent float64 `json:"disk_percent"`
+type Heartbeat struct {
+	CPU  ResourceMetric `json:"cpu"`
+	RAM  ResourceMetric `json:"ram"`
+	Disk ResourceMetric `json:"disk"`
 }

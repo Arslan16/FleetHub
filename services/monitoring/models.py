@@ -1,6 +1,7 @@
 from datetime import datetime, UTC
 
-from sqlalchemy import BigInteger, String, DateTime, Double, Index
+from sqlalchemy import BigInteger, String, DateTime, Index
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.ext.asyncio import AsyncAttrs
 
@@ -45,7 +46,7 @@ class MetricsTable(Table):
     )
     agent_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     code: Mapped[str] = mapped_column(String(64), primary_key=True)
-    value: Mapped[float] = mapped_column(Double)
+    data: Mapped[dict] = mapped_column(JSONB, nullable=False)
 
     __table_args__ = (
         Index(

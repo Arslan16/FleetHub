@@ -34,15 +34,21 @@ class UserContext(BaseModel):
     role: UserRoles
     """Роль пользователя в системе."""
 
-class HeartbeatPercentage(BaseModel):
-    cpu_percent: float
-    ram_percent: float
-    disk_percent: float
+
+class ResourceMetric(BaseModel):
+    percent: float
+    value: float
+
+
+class Heartbeat(BaseModel):
+    cpu: ResourceMetric
+    ram: ResourceMetric
+    disk: ResourceMetric
 
 
 class RabbitMQQueueData(BaseModel):
     agent_id: int
-    metrics: HeartbeatPercentage
+    metrics: Heartbeat
 
 
 class AgentMetricsRequest(BaseModel):

@@ -151,6 +151,7 @@ async def wait_for_engine_connect(
         except (
             OSError,
             asyncpg.CannotConnectNowError,
+            asyncpg.ConnectionDoesNotExistError,
             ConnectionResetError,
             OperationalError
         ) as exc:

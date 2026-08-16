@@ -38,7 +38,7 @@ class MetricsManager:
         self,
         agent_id: int,
         code: str,
-        value: float
+        data: dict[str, float]
     ):
         """
         Создает новую запись метрики для агента.
@@ -54,8 +54,8 @@ class MetricsManager:
             code (str):
                 Код метрики.
 
-            value (float):
-                Числовое значение метрики.
+            data (dict[str, float]):
+                Словарь с ключами `percent` и `value` и их значениями соответственно
 
         Note:
             Метод не выполняет commit самостоятельно. Управление
@@ -69,7 +69,7 @@ class MetricsManager:
             incoming_metrics: MetricsTable = MetricsTable(
                 agent_id=agent_id,
                 code=code,
-                value=value
+                data=data
             )
             self.session.add(incoming_metrics)
         except Exception as exc:
@@ -100,7 +100,7 @@ class MetricsManager:
             list[dict[str, str | float]]:
                 Список метрик в виде словарей. Каждый элемент содержит:
                     - `code`: код метрики;
-                    - `value`: значение метрики;
+                    - `data`: словарь с ключами `percent` и `value`;
                     - `created_at`: время создания в формате
                       `YYYY-MM-DDTHH:MM:SS.mmmZ`.
 
@@ -113,7 +113,7 @@ class MetricsManager:
 
             stmt: Select = select(
                 MetricsTable.code,
-                MetricsTable.value,
+                MetricsTable.data,
                 func.to_char(
                     MetricsTable.created_at,
                     'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'

@@ -2,13 +2,15 @@ package collector
 
 import "github.com/shirou/gopsutil/v4/disk"
 
-func GetDiskUsage() (float64, error) {
-
+func GetDiskUsage() (usedPercent float64, usedGB float64, err error) {
 	usage, err := disk.Usage("/")
-
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 
-	return usage.UsedPercent, nil
+	const gb = 1024 * 1024 * 1024
+
+	usedGB = float64(usage.Used) / gb
+
+	return usage.UsedPercent, usedGB, nil
 }
