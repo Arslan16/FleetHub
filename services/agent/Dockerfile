@@ -7,7 +7,7 @@ RUN go mod download
 
 COPY . .
 
-RUN go build -o fleethub-agent
+RUN go build -o fleethub-agent ./cmd/fleethub-agent
 
 
 FROM alpine:latest

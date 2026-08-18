@@ -72,11 +72,8 @@ def decode_access_token(token: str):
 
         return payload
 
-    except jwt.exceptions.JWTException as exc:
-        logger.exception(exc, {"token": token})
-        raise HTTPException(status_code=401, detail=f"Invalid token: {str(exc)}") from exc
     except Exception as exc:
-        logger.exception(exc, {"token": token})
+        logger.exception(exc)
         raise HTTPException(status_code=401, detail="Invalid token") from exc
 
 

@@ -1,4 +1,4 @@
-package main
+package sender
 
 import (
 	"bytes"
@@ -9,8 +9,7 @@ import (
 	"os"
 	"time"
 
-	"gitverse.ru/Arslan16/FleetHub/services/agent/collector"
-	"gitverse.ru/Arslan16/FleetHub/services/agent/models"
+	"gitverse.ru/Arslan16/FleetHub/services/agent/internal/models"
 )
 
 func NewRequest(method, url string, body io.Reader, token string) (*http.Request, error) {
@@ -59,9 +58,9 @@ func SendMetrics(metrics models.Heartbeat, config models.AgentConfig) error {
 	return nil
 }
 
-func SendRegistrationRequest(config models.AgentConfig, token string) error {
-	osName := collector.GetOS()
-	jsonData, err := json.Marshal(map[string]string{"token": token, "os": osName})
+func SendRegistrationRequest(config models.AgentConfig, data models.RegisterRequest) error {
+
+	jsonData, err := json.Marshal(data)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

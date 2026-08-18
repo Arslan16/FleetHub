@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"gitverse.ru/Arslan16/FleetHub/services/agent/models"
+	"gitverse.ru/Arslan16/FleetHub/services/agent/internal/models"
 )
 
 const (

@@ -61,9 +61,6 @@ class ServerTable(Table):
         os (str):
             Операционная система сервера.
 
-        agent_id (str):
-            Идентификатор установленного агента на сервере.
-
         status (str):
             Текущее состояние сервера.
 
@@ -78,7 +75,6 @@ class ServerTable(Table):
     ipv4: Mapped[str] = mapped_column(String, unique=True, nullable=True)
     ipv6: Mapped[str] = mapped_column(String, unique=True, nullable=True)
     os: Mapped[str] = mapped_column(String, nullable=True)
-    agent_id: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=True)
     cpu_cores: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     cpu_max_frequency_ghz: Mapped[float | None] = mapped_column(Float, nullable=True)

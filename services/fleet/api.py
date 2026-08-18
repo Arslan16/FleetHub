@@ -50,7 +50,7 @@ from schemas import (
     Server,
     ServerId,
     UpdateServer,
-    UpdateServerOS,
+    ServerInfoFromAgent,
     server_model_json
 )
 from logger import logger
@@ -60,7 +60,7 @@ from models import ServerTable
 api_rt: APIRouter = APIRouter(prefix="/api", dependencies=[Depends(auto_upsert_user)])
 "Роутер отвечающий за публичное API сервиса сервреров. CRUD операции"
 
-enternal_api_rt: APIRouter = APIRouter(prefix="/enternal")
+internal_api_rt: APIRouter = APIRouter(prefix="/internal")
 "Роутер отвечающий за внутреннее API сервиса, операции между сервисами"
 
 
@@ -131,7 +131,6 @@ async def create_server_post_handler(
         ipv4=data.ipv4,
         ipv6=data.ipv6,
         os=data.os,
-        agent_id=data.agent_id,
         status=data.status
     )
     if isinstance(result, ServerTable):
@@ -147,7 +146,7 @@ async def create_server_post_handler(
     return JSONResponse(
         {
             "ok": False,
-            "error": "Enternal Server Error"
+            "error": "internal Server Error"
         },
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
     )
@@ -169,7 +168,7 @@ async def servers_list_get_handler(
 
     Returns:
         response (JSONResponse): JSON со списком серверов пользователя\n\n\
-        Поля 1 объекта: `domain`, `ipv4`, `ipv6`, `os`, `agent_id`, `status`, `created_at`
+        Поля 1 объекта: `domain`, `ipv4`, `ipv6`, `os`, `status`, `created_at`
 
     """
     logger.info(
@@ -180,8 +179,20 @@ async def servers_list_get_handler(
         }
     )
 
-    servers: list[dict] = await manager.get_dict_list(user.id)
-    return JSONResponse(servers)
+    servers: list[ServerTable] = await manager.get_list(user.id)
+    return JSONResponse([{
+            "editable": {
+                "domain": server.domain,
+                "ipv4": server.ipv4,
+                "ipv6": server.ipv6
+            },
+            "static": {
+                "id": server.id,
+                "os": server.os,
+                "status": server.status
+            }
+        } for server in servers
+    ])
 
 
 @api_rt.post("/get-full-info")
@@ -218,7 +229,7 @@ async def get_server_post_handler(
             status_code=status.HTTP_403_FORBIDDEN
         )
 
-    server: dict | None = await manager.get_server_by_id(data.id)
+    server: ServerTable | None = await manager.get_server_by_id(data.id)
     if server is None:
         logger.error("Сервер с таким id не обнаружен!", log_data)
         return JSONResponse(
@@ -233,7 +244,23 @@ async def get_server_post_handler(
     return JSONResponse(
         {
             "ok": True,
-            "server": server
+            "server": {
+                "editable": {
+                    "domain": server.domain,
+                    "ipv4": server.ipv4,
+                    "ipv6": server.ipv6
+                },
+                "static": {
+                    "id": server.id,
+                    "os": server.os,
+                    "status": server.status,
+                    "cpu_cores": server.cpu_cores,
+                    "cpu_max_frequency_ghz": server.cpu_max_frequency_ghz,
+                    "ram_total_bytes": server.ram_total_bytes,
+                    "disk_total_bytes": server.disk_total_bytes,
+                    "created_at": server.created_at
+                }
+            }
         },
         status_code=status.HTTP_200_OK
     )
@@ -279,8 +306,7 @@ async def update_server_post_handler(
         server_id=data.id,
         domain=data.domain,
         ipv4=data.ipv4,
-        ipv6=data.ipv6,
-        agent_id=data.agent_id
+        ipv6=data.ipv6
     )
     if result:
         logger.info("Информация о сервере успешно обновлена!", log_data)
@@ -293,7 +319,7 @@ async def update_server_post_handler(
     return JSONResponse(
         {
             "ok": False,
-            "error": "Enternal Server Error"
+            "error": "internal Server Error"
         },
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
     )
@@ -350,7 +376,7 @@ async def delete_server_post_handler(
     return JSONResponse(
         {
             "ok": False,
-            "error": "Enternal Server Error"
+            "error": "internal Server Error"
         },
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
     )
@@ -401,10 +427,10 @@ async def check_ownership_post_handler(
     )
 
 
-@enternal_api_rt.post("/update-os-info", dependencies=[Depends(authenticate_service)])
-async def update_os_info_post_handler(
+@internal_api_rt.post("/update-system-info", dependencies=[Depends(authenticate_service)])
+async def update_system_info_post_handler(
     request: Request,
-    data: UpdateServerOS,
+    data: ServerInfoFromAgent,
     manager: ServersManager = Depends(get_servers_manager)
 ) -> JSONResponse:
     """
@@ -425,7 +451,14 @@ async def update_os_info_post_handler(
     }
     logger.info("Запрос на обновление ОС сервера", log_data)
 
-    result = await manager.update_server_os_by_server_id(data.id, data.os)
+    result = await manager.update_server_system_info_by_server_id(
+        server_id=data.id,
+        os=data.os,
+        ram_total=data.ram_total,
+        disk_total=data.disk_total,
+        cpu_cores=data.cpu_cores,
+        cpu_max_frequency=data.cpu_max_frequency
+    )
     if result is True:
         return JSONResponse(
             {
@@ -437,7 +470,7 @@ async def update_os_info_post_handler(
         return JSONResponse(
             {
                 "ok": False,
-                "error": "Enternal Server Error"
+                "error": "internal Server Error"
             },
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
@@ -445,5 +478,5 @@ async def update_os_info_post_handler(
 
 __all__: list[str] = [
     "api_rt",
-    "enternal_api_rt"
+    "internal_api_rt"
 ]

@@ -19,14 +19,15 @@ from dependencies import (
 )
 from main import app
 from models import Table, OutboxTable, AgentTable
-from schemas import UserContext
+from schemas import UserContext, RegisterAgent
 from rmq_manager import RABBITMQ_MANAGER
 from utils import wait_for_engine_connect, run_try_rabbitmq_connection_loop
 
 
 from .factories import (
     my_hypothesis_settings,
-    server_id_factory
+    server_id_factory,
+    register_agent_factory
 )
 
 # фикстура для авторизации админа
@@ -83,9 +84,13 @@ async def redis_cleanup(monkeypatch):
     )
 
 @pytest.mark.asyncio
-@given(server_id=server_id_factory)
+@given(server_id=server_id_factory, register_agent=register_agent_factory)
 @settings(**my_hypothesis_settings)
-async def test_success_gen_token_and_register(ac: AsyncClient, server_id: int):
+async def test_success_gen_token_and_register(ac: AsyncClient, server_id: int, register_agent: RegisterAgent):
+    await wait_for_engine_connect(ASYNC_ENGINE)
+    async with ASYNC_ENGINE.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
     # Стандартная "Правильная" регистрация
     default_uuid_hex_lenght: int = 32
     resp = await ac.post("/gen-token", json={"id": server_id})
@@ -100,40 +105,49 @@ async def test_success_gen_token_and_register(ac: AsyncClient, server_id: int):
     assert resp.json()["token"] == repeat_resp.json()["token"]
     token: str = resp.json()["token"]
     assert len(token) == default_uuid_hex_lenght
-    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
+    register_agent.token = token
+    resp = await ac.post("/register", json=register_agent.model_dump())
     assert resp.status_code == status.HTTP_200_OK
 
     # Проверка на то что токен пропал из редис после регистрации
-    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
+    resp = await ac.post("/register", json=register_agent.model_dump())
     assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
 
-
 @pytest.mark.asyncio
-@given(server_id=server_id_factory)
+@given(server_id=server_id_factory, register_agent=register_agent_factory)
 @settings(**my_hypothesis_settings)
-async def test_repeat_registration(ac: AsyncClient, server_id: int):
+async def test_repeat_registration(ac: AsyncClient, server_id: int, register_agent: RegisterAgent):
+    await wait_for_engine_connect(ASYNC_ENGINE)
+    async with ASYNC_ENGINE.begin() as conn:
+        await conn.run_sync(Table.metadata.drop_all)
+        await conn.run_sync(Table.metadata.create_all)
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert "token" in resp.json()
-    token: str = resp.json()["token"]
-    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
+    register_agent.token = resp.json()["token"]
+    resp = await ac.post("/register", json=register_agent.model_dump())
     assert resp.status_code == status.HTTP_200_OK
 
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert "token" in resp.json()
-    token: str = resp.json()["token"]
-    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
+    register_agent.token = resp.json()["token"]
+    resp = await ac.post("/register", json=register_agent.model_dump())
     assert resp.status_code == status.HTTP_409_CONFLICT
 
 
 @pytest.mark.asyncio
-@given(server_id=server_id_factory)
+@given(server_id=server_id_factory, register_agent=register_agent_factory)
 @settings(**my_hypothesis_settings)
-async def test_bad_db_write_record(ac: AsyncClient, monkeypatch: pytest.MonkeyPatch, server_id: int):
+async def test_bad_db_write_record(
+    ac: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    server_id: int,
+    register_agent: RegisterAgent
+):
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert resp.status_code == status.HTTP_200_OK
     assert "token" in resp.json()
-    token: str = resp.json()["token"]
+    register_agent.token = resp.json()["token"]
 
     async def bad_create_agent(*args, **kwargs):
         return None
@@ -144,35 +158,35 @@ async def test_bad_db_write_record(ac: AsyncClient, monkeypatch: pytest.MonkeyPa
         bad_create_agent
     )
 
-    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
+    resp = await ac.post("/register", json=register_agent.model_dump())
     assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
 
 
 @pytest.mark.asyncio
-@given(server_id=server_id_factory)
+@given(server_id=server_id_factory, register_agent=register_agent_factory)
 @settings(**my_hypothesis_settings)
-async def test_get_token(ac: AsyncClient, server_id: int):
+async def test_get_token(ac: AsyncClient, server_id: int, register_agent: RegisterAgent):
     await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
     resp = await ac.post("/gen-token", json={"id": server_id})
     assert "token" in resp.json()
-    token: str = resp.json()["token"]
-    resp = await ac.post("/register", json={"token": token, "os": "Ubuntu"})
+    register_agent.token = resp.json()["token"]
+    resp = await ac.post("/register", json=register_agent.model_dump())
     assert resp.status_code == status.HTTP_200_OK
 
     resp = await ac.post("/get-agent-info", json={"id": server_id})
     assert "token" in resp.json()
     assert "id" in resp.json()
     existed_token: str = resp.json()["token"]
-    assert token == existed_token
+    assert register_agent.token == existed_token
 
     resp = await ac.post("/get-agent-info", json={"id": server_id})
     assert "token" in resp.json()
     assert "id" in resp.json()
     existed_token: str = resp.json()["token"]
-    assert token == existed_token
+    assert register_agent.token == existed_token
 
     resp = await ac.post("/get-agent-info", json={"id": server_id+1})
     assert resp.status_code == status.HTTP_404_NOT_FOUND

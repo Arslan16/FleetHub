@@ -11,10 +11,9 @@ import Monitoring from "./tabs/monitoring/Monitoring";
 
 function SingleServerPage() {
     const { server, setServer } = useServer();
-    const [ editing, setEditing ] = useState(false);
 
     const tabs = {
-        overview: <Overview editing={editing} setEditing={setEditing} />,
+        overview: <Overview />,
         monitoring: <Monitoring />,
         console: (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 py-20 text-center text-zinc-500">
@@ -35,8 +34,8 @@ function SingleServerPage() {
         error
     } = useQuery(
         {
-            queryKey: ["server", server?.id],
-            queryFn: () => getFullServerInfo(server?.id),
+            queryKey: ["server", server?.static.id],
+            queryFn: () => getFullServerInfo(server?.static.id),
             enabled: !!server
         }
     );

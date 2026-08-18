@@ -3,7 +3,7 @@ from hypothesis import HealthCheck
 from hypothesis import strategies as st
 
 from config import DATABASE_URL
-from schemas import Server
+from schemas import Server, ServerInfoFromAgent
 
 
 my_hypothesis_settings = {
@@ -13,13 +13,20 @@ my_hypothesis_settings = {
     "suppress_health_check": [HealthCheck.function_scoped_fixture, HealthCheck.too_slow]
 }
 
+test_engine: AsyncEngine = create_async_engine(
+    DATABASE_URL
+)
+test_async_sessionmaker = async_sessionmaker(test_engine)
+
 # Single Data Factories
 random_text_factory=st.text(
     alphabet=st.characters(categories=("Ll", "Lu", "Nd")),
     min_size=6,
     max_size=100
 )
-server_id_factory=st.integers(0, 100000)
+random_integers_factory=st.integers(0, 100000)
+
+server_id_factory=random_integers_factory
 agent_id_factory = st.uuids().map(str)
 ipv4_factory = st.ip_addresses(v=4).map(str)
 ipv6_factory = st.ip_addresses(v=6).map(str)
@@ -36,7 +43,11 @@ server_factory = st.builds(
     status=random_text_factory
 )
 
-test_engine: AsyncEngine = create_async_engine(
-    DATABASE_URL
+server_info_from_agent_factory = st.builds(
+    ServerInfoFromAgent,
+    os=random_text_factory,
+    ram_total=random_integers_factory,
+    disk_total=random_integers_factory,
+    cpu_cores=random_integers_factory,
+    cpu_max_frequency=st.floats(0.0, 5.0)
 )
-test_async_sessionmaker = async_sessionmaker(test_engine)

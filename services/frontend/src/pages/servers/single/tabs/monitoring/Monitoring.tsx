@@ -85,7 +85,7 @@ const { server } = useServer();
                 title="DISK"
                 metrics={metrics}
                 code="disk"
-                valueUnit="GB"
+                valueUnit="MB"
             />
         </div>
     );

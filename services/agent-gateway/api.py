@@ -172,14 +172,21 @@ async def register_agent_post_handler(
                     logger.info("Агент зарегистрирован!", {**log_data, "id": agent_id})
                     await redis.delete(data.token)
                     await redis.delete(generate_token_redis_key(server_data.user_id, server_data.server_id))
-                    await HTTP.send_fleet_os_info(server_data.server_id, data.os)
+                    await HTTP.send_fleet_system_configuration_info(
+                        server_id=server_data.server_id,
+                        os=data.os,
+                        ram_total=data.ram_total,
+                        disk_total=data.disk_total,
+                        cpu_cores=data.cpu_cores,
+                        cpu_max_frequency=data.cpu_max_frequency
+                    )
                     return JSONResponse({"ok": True}, status_code=status.HTTP_200_OK)
                 else:
                     logger.error("Агента зарегистрировать не удалось!", log_data)
                     return JSONResponse(
                         {
                             "ok": False,
-                            "error": "Enternal server error"
+                            "error": "Internal server error"
                         },
                         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
                     )
@@ -358,7 +365,7 @@ async def revoke_token_post_handler(
             return JSONResponse(
                 {
                     "ok": False,
-                    "error": "Enternal Server Error"
+                    "error": "Internal Server Error"
                 },
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
             )

@@ -10,13 +10,14 @@ from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from main import app
 from dependencies import async_session_generator, authenticate_user, authenticate_service
 from models import Table
-from schemas import server_model_json, UserContext, Server, UpdateServer
+from schemas import server_model_json, UserContext, Server, UpdateServer, ServerInfoFromAgent
 
 from utils import wait_for_engine_connect
 
 from .factories import (
     my_hypothesis_settings,
-    server_factory
+    server_factory,
+    server_info_from_agent_factory
 )
 
 # фикстура для авторизации админа
@@ -85,7 +86,7 @@ async def test_create_server_post_handler(ac: AsyncClient, server: Server):
         }
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()['server']['domain'] == server.domain
+    assert response.json()['server']['editable']['domain'] == server.domain
 
     response = await ac.get(
         "/api/list"
@@ -122,8 +123,7 @@ async def test_update_server_post_handler(ac: AsyncClient, server: Server):
         id=server_id,
         domain=f"updated.{server.domain}",
         ipv4="192.0.2.1",
-        ipv6="2001:db8::1",
-        agent_id=server.agent_id
+        ipv6="2001:db8::1"
     )
     response = await ac.post(
         "/api/update",
@@ -138,8 +138,8 @@ async def test_update_server_post_handler(ac: AsyncClient, server: Server):
         }
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()['server']['ipv4'] == another_server.ipv4
-    assert response.json()['server']['domain'] == another_server.domain
+    assert response.json()['server']['editable']['ipv4'] == another_server.ipv4
+    assert response.json()['server']['editable']['domain'] == another_server.domain
 
 
 @pytest.mark.asyncio
@@ -175,11 +175,12 @@ async def test_check_ownership(ac: AsyncClient, server: Server):
 
 
 @pytest.mark.asyncio
-@given(server=server_factory)
+@given(server=server_factory, server_system_info=server_info_from_agent_factory)
 @settings(**my_hypothesis_settings)
 async def test_update_server_os_post_handler(
     ac: AsyncClient,
-    server: Server
+    server: Server,
+    server_system_info: ServerInfoFromAgent
 ):
     await wait_for_engine_connect(ASYNC_ENGINE)
 
@@ -194,13 +195,11 @@ async def test_update_server_os_post_handler(
 
     assert response.status_code == status.HTTP_200_OK
     server_id: int = response.json()["id"]
+    server_system_info.id = server_id
 
     response = await ac.post(
-        "/enternal/update-os-info",
-        json={
-            "id": server_id,
-            "os": "Ubuntu 24.04"
-        }
+        "/internal/update-system-info",
+        json=server_system_info.model_dump()
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -216,16 +215,17 @@ async def test_update_server_os_post_handler(
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["server"]["os"] == "Ubuntu 24.04"
+    assert response.json()["server"]["static"]["os"] == server_system_info.os
 
 
 @pytest.mark.asyncio
-@given(server=server_factory)
+@given(server=server_factory, server_system_info=server_info_from_agent_factory)
 @settings(**my_hypothesis_settings)
 async def test_update_server_os_post_handler_exception(
     ac: AsyncClient,
     session: AsyncSession,
     server: Server,
+    server_system_info: ServerInfoFromAgent,
     monkeypatch
 ):
     await wait_for_engine_connect(ASYNC_ENGINE)
@@ -241,6 +241,7 @@ async def test_update_server_os_post_handler_exception(
 
     assert response.status_code == status.HTTP_200_OK
     server_id: int = response.json()["id"]
+    server_system_info.id = server_id
 
     async def fake_execute(*args, **kwargs):
         raise Exception("Database error")
@@ -248,15 +249,12 @@ async def test_update_server_os_post_handler_exception(
     monkeypatch.setattr(session, "execute", fake_execute)
 
     response = await ac.post(
-        "/enternal/update-os-info",
-        json={
-            "id": server_id,
-            "os": "Ubuntu 24.04"
-        }
+        "/internal/update-system-info",
+        json=server_system_info.model_dump()
     )
 
     assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
     assert response.json() == {
         "ok": False,
-        "error": "Enternal Server Error"
+        "error": "internal Server Error"
     }

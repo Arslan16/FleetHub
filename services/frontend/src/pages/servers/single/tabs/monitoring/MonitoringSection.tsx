@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Cpu, MemoryStick, HardDrive, Gauge } from "lucide-react";
 
 import type { Metric, MetricMode } from "../../../../../types/metrics";
-import LineMetricChart from "./LineChart";
+import LineMetricChart, { bytesToMB } from "./LineChart";
 import MetricToggle from "./MonitoringToogle";
 
 
@@ -64,7 +64,7 @@ function MonitoringSection({
                         <span className="font-mono-luxe text-sm text-zinc-400">
                             {mode === "percent"
                                 ? `${latest.data.percent}%`
-                                : `${latest.data.value} ${valueUnit}`}
+                                : `${valueUnit === "GHz" ? latest.data.value : bytesToMB(latest.data.value).toFixed(2)} ${valueUnit}`}
                         </span>
                     )}
                 </button>

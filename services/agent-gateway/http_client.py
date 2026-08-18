@@ -53,17 +53,25 @@ class HTTPClient:
                 detail="Fleet service unavailable",
             ) from exc
 
-    async def send_fleet_os_info(
+    async def send_fleet_system_configuration_info(
         self,
         server_id: int,
-        os: str
+        os: str,
+        ram_total: int,
+        disk_total: int,
+        cpu_cores: int,
+        cpu_max_frequency: int
     ) -> httpx.Response | None:
         try:
             return await self.client.post(
-                url=f"{self.fleet_service_url}/enternal/update-os-info",
+                url=f"{self.fleet_service_url}/internal/update-system-info",
                 json={
                     "id": server_id,
-                    "os": os
+                    "os": os,
+                    "ram_total": ram_total,
+                    "disk_total": disk_total,
+                    "cpu_cores": cpu_cores,
+                    "cpu_max_frequency": cpu_max_frequency
                 },
                 headers={"Authorization": f"Bearer {FLEET_SHARED_SECRET}"}
             )

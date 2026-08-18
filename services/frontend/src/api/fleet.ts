@@ -29,7 +29,10 @@ export async function getCreateServerFileds() {
 export async function updateServerInfo(server: Server): Promise<{ ok: boolean; error?: string }> {
     const response = await axios.post(
         `${import.meta.env.VITE_FLEET_SERVICE_URL}/update`,
-        server,
+        {
+            id: server.static.id,
+            ...server.editable
+        },
         {
             withCredentials: true
         }

@@ -28,7 +28,6 @@ class ServersManager:
         ipv4: str | None = None,
         ipv6: str | None = None,
         os: str | None = None,
-        agent_id: str | None = None,
         status: str | None = None
     ) -> ServerTable | None:
         """
@@ -40,7 +39,6 @@ class ServersManager:
             ipv4 (str | None): IP адрес версии 4
             ipv6 (str | None): IP адрес версии 6
             os (str | None): Операционная система на сервере
-            agent_id (str | None): Идентификатор агента, который установлен на сервере
             status (str | None): Статус сервера (Онлайн, выключен и др.)
 
         Returns:
@@ -53,7 +51,6 @@ class ServersManager:
                 ipv4=ipv4,
                 ipv6=ipv6,
                 os=os,
-                agent_id=agent_id,
                 status=status
             )
             self.session.add(incoming_server)
@@ -66,7 +63,6 @@ class ServersManager:
                     "ipv4": ipv4,
                     "ipv6": ipv6,
                     "os": os,
-                    "agent_id": agent_id,
                     "status": status
                 }
             )
@@ -81,7 +77,6 @@ class ServersManager:
                     "ipv4": ipv4,
                     "ipv6": ipv6,
                     "os": os,
-                    "agent_id": agent_id,
                     "status": status
                 }
             )
@@ -146,10 +141,10 @@ class ServersManager:
             )
             return True # Для избежания дублирования данных
 
-    async def get_dict_list(
+    async def get_list(
         self,
         user_id: int
-    ) -> list[dict]:
+    ) -> list[ServerTable]:
         """
         Возвращает список серверов которые есть у пользователя с определенным id
 
@@ -166,7 +161,6 @@ class ServersManager:
                 ServerTable.ipv4,
                 ServerTable.ipv6,
                 ServerTable.os,
-                ServerTable.agent_id,
                 ServerTable.status,
                 func.to_char(
                     ServerTable.created_at,
@@ -176,7 +170,7 @@ class ServersManager:
                 ServerTable.user_id == user_id
             )
             result = await self.session.execute(stmt)
-            return [dict(server) for server in result.mappings()]
+            return list(result.all())
         except Exception as exc:
             logger.exception(
                 exc
@@ -186,7 +180,7 @@ class ServersManager:
     async def get_server_by_id(
         self,
         server_id: int
-    ) -> dict | None:
+    ) -> ServerTable | None:
         try:
             stmt: Select = select(
                 ServerTable.id,
@@ -194,8 +188,11 @@ class ServersManager:
                 ServerTable.ipv4,
                 ServerTable.ipv6,
                 ServerTable.os,
-                ServerTable.agent_id,
                 ServerTable.status,
+                ServerTable.cpu_cores,
+                ServerTable.cpu_max_frequency_ghz,
+                ServerTable.ram_total_bytes,
+                ServerTable.disk_total_bytes,
                 func.to_char(
                     ServerTable.created_at,
                     'HH24:MI:SS DD.MM.YYYY'
@@ -204,7 +201,7 @@ class ServersManager:
                 ServerTable.id == server_id
             )
             result = await self.session.execute(stmt)
-            return dict(result.mappings().fetchone())
+            return result.first()
         except Exception as exc:
             logger.exception(
                 exc
@@ -246,7 +243,6 @@ class ServersManager:
         domain: str | None = None,
         ipv4: str | None = None,
         ipv6: str | None = None,
-        agent_id: str | None = None
     ):
         """
         Обновляет данные о сервере
@@ -257,7 +253,6 @@ class ServersManager:
             domain (str | None): Домен сервера
             ipv4 (str | None): IP адрес версии 4
             ipv6 (str | None): IP адрес версии 6
-            agent_id (str | None): Идентификатор агента, который установлен на сервере
 
         Returns:
             result (bool): Результат обновления. В случае ошибки возвращает `False`
@@ -270,8 +265,7 @@ class ServersManager:
             ).values(
                 domain=domain,
                 ipv4=ipv4,
-                ipv6=ipv6,
-                agent_id=agent_id
+                ipv6=ipv6
             )
             await self.session.execute(stmt)
             return True
@@ -310,10 +304,14 @@ class ServersManager:
             )
             return False
 
-    async def update_server_os_by_server_id(
+    async def update_server_system_info_by_server_id(
         self,
         server_id: int,
-        os: str
+        os: str,
+        ram_total: int,
+        disk_total: int,
+        cpu_cores: int,
+        cpu_max_frequency: int
     ) -> bool:
         try:
             stmt: Update = update(
@@ -321,7 +319,11 @@ class ServersManager:
             ).where(
                 ServerTable.id == server_id
             ).values(
-                os=os
+                os=os,
+                ram_total_bytes=ram_total,
+                disk_total_bytes=disk_total,
+                cpu_cores=cpu_cores,
+                cpu_max_frequency_ghz=cpu_max_frequency
             )
             await self.session.execute(stmt)
             return True

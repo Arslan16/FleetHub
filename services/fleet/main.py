@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import close_all_sessions
 
 from contextlib import asynccontextmanager
 
-from api import api_rt, enternal_api_rt
+from api import api_rt, internal_api_rt
 from config import (
     ASYNC_ENGINE,
     PROJECT_NAME,
@@ -110,7 +110,7 @@ app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(api_rt) # prefix "/api"
-app.include_router(enternal_api_rt) # prefix "/enternal"
+app.include_router(internal_api_rt) # prefix "/internal"
 
 
 if __name__ == "__main__":

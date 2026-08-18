@@ -44,11 +44,11 @@ function ServersFrame() {
         const query = search.toLowerCase();
 
         return [
-            server.domain,
-            server.ipv4,
-            server.ipv6,
-            server.os,
-            server.status
+            server.editable.domain,
+            server.editable.ipv4,
+            server.editable.ipv6,
+            server.static.os ?? "",
+            server.static.status ?? ""
         ]
         .filter(Boolean)
         .some(field => field.toLowerCase().includes(query));
@@ -60,7 +60,7 @@ function ServersFrame() {
             <div className="flex flex-col gap-5 border-b border-white/5 px-6 pt-6 pb-6 sm:flex-row sm:items-center sm:justify-between">
 
                 <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#e3b567]/20 to-transparent border border-[#e3b567]/25">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-[#e3b567]/20 to-transparent border border-[#e3b567]/25">
                         <ServerCog size={20} className="default-text-accent" />
                     </div>
 
@@ -84,7 +84,7 @@ function ServersFrame() {
                         />
 
                         <input
-                            className="luxe-input !pl-10 text-sm"
+                            className="luxe-input pl-10! text-sm"
                             placeholder="Поиск сервера..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -109,7 +109,7 @@ function ServersFrame() {
                         ?
                         filteredServers.map((server) => (
                             <SingleServerCard
-                                key={server.id}
+                                key={server.static.id}
                                 server={server}
                                 onClick={() => {
                                     setServer(server);

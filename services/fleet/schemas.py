@@ -69,9 +69,6 @@ class Server(BaseModel):
     os: str | None = None
     """Операционная система сервера."""
 
-    agent_id: str | None = None
-    """Идентификатор зарегистрированного агента сервера."""
-
     status: str | None = None
     """Текущий статус сервера."""
 
@@ -99,7 +96,7 @@ class UpdateServer(BaseModel):
     """Идентификатор агента, связанного с сервером."""
 
 
-class UpdateServerOS(BaseModel):
+class ServerInfoFromAgent(BaseModel):
     """
     Модель для обновления ОС сервера (Принятия от agent-gateway ОС на конкретном сервере после регистрации агента)
     """
@@ -109,6 +106,18 @@ class UpdateServerOS(BaseModel):
     os: str
     """Название операционной системы"""
 
+    ram_total: int
+    """Сколько всего байт оперативной памяти есть в системе"""
+
+    disk_total: int
+    """Сколько всего байт на диске"""
+
+    cpu_cores: int
+    """Сколько всего логических ядер имеет ЦП"""
+
+    cpu_max_frequency: float
+    """Максимальная частота CPU, сообщаемая операционной системой."""
+
 
 server_model_json: dict = {
     "fields": [
@@ -116,20 +125,58 @@ server_model_json: dict = {
             "name": "domain",
             "type": "text",
             "label": "Домен",
-            "required": False
+            "required": False,
+            "editable": True
         },
         {
             "name": "ipv4",
             "type": "text",
             "label": "IPv4 адрес",
-            "required": True
+            "required": True,
+            "editable": True
         },
         {
             "name": "ipv6",
             "type": "text",
             "label": "IPv6 адрес",
-            "required": False
-        }
+            "required": False,
+            "editable": True
+        },
+        {
+            "name": "os",
+            "type": "text",
+            "label": "ОС",
+            "required": True,
+            "editable": True
+        },
+                {
+            "name": "cpu_cores",
+            "type": "text",
+            "label": "Количество ядер",
+            "required": False,
+            "editable": True
+        },
+                {
+            "name": "cpu_max_frequency_ghz",
+            "type": "text",
+            "label": "Частота ЦП",
+            "required": False,
+            "editable": True
+        },
+                {
+            "name": "ram_total_bytes",
+            "type": "text",
+            "label": "Объем ОЗУ",
+            "required": False,
+            "editable": True
+        },
+                {
+            "name": "disk_total_bytes",
+            "type": "text",
+            "label": "Объем диска",
+            "required": False,
+            "editable": True
+        },
     ]
 }
 """
@@ -146,5 +193,6 @@ __all__: list[str] = [
     "ServerId",
     "Server",
     "UpdateServer",
+    "ServerInfoFromAgent",
     "server_model_json"
 ]

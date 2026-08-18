@@ -20,7 +20,7 @@ function ServerActions() {
             })
             if (!confirmed) return;
 
-            const response = await deleteServerInfo(server.id);
+            const response = await deleteServerInfo(server.static.id);
             if (response.ok) {
                 setPage("servers");
             }

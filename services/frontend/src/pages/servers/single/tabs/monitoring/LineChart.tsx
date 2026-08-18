@@ -11,6 +11,63 @@ import {
 import type { LineMetricChartProps } from "../../../../../types/metrics";
 import { useId } from "react";
 
+function getNiceDomain(values: number[]): [number, number] {
+    if (values.length === 0) {
+        return [0, 1];
+    }
+
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+
+    if (min === max) {
+        const padding = Math.max(Math.abs(min) * 0.1, 1);
+
+        return [
+            Math.max(0, min - padding),
+            max + padding,
+        ];
+    }
+
+    const range = max - min;
+
+    const roughStep = range / 5;
+
+    const magnitude = Math.pow(
+        10,
+        Math.floor(Math.log10(roughStep))
+    );
+
+    const normalized = roughStep / magnitude;
+
+    let niceStep: number;
+
+    if (normalized <= 1) {
+        niceStep = 1;
+    } else if (normalized <= 2) {
+        niceStep = 2;
+    } else if (normalized <= 5) {
+        niceStep = 5;
+    } else {
+        niceStep = 10;
+    }
+
+    niceStep *= magnitude;
+
+    const domainMin = Math.max(
+        0,
+        Math.floor(min / niceStep) * niceStep
+    );
+
+    const domainMax =
+        Math.ceil(max / niceStep) * niceStep;
+
+    return [domainMin, domainMax];
+}
+
+export function bytesToMB(bytes: number): number {
+    return Number(bytes / (1024 * 1024));
+}
+
 function LineMetricChart({
     metrics,
     title,
@@ -27,9 +84,11 @@ function LineMetricChart({
         }),
         value: mode === "percent"
             ? metric.data.percent
-            : metric.data.value,
+            : bytesToMB(metric.data.value),
     }));
-
+    const valueDomain = getNiceDomain(
+        data.map(item => item.value)
+    );
     return (
         <div className="w-full min-w-0 rounded-xl border border-white/5 bg-black/20 p-4">
 
@@ -79,11 +138,9 @@ function LineMetricChart({
                             domain={
                                 mode === "percent"
                                     ? [0, 100]
-                                    : [
-                                        (dataMin: number) => (dataMin === undefined ? 0 : dataMin - Math.max(1, Math.abs(dataMin) * 0.05)),
-                                        (dataMax: number) => (dataMax === undefined ? 1 : dataMax + Math.max(1, Math.abs(dataMax) * 0.05)),
-                                    ]
+                                    : valueDomain
                             }
+                            tickCount={6}
                             tick={{
                                 fill: "#71717a",
                                 fontSize: 11,
@@ -94,7 +151,7 @@ function LineMetricChart({
                             tickFormatter={(value) =>
                                 mode === "percent"
                                     ? `${value}%`
-                                    : `${value}${unit}`
+                                    : `${Number(value).toFixed(0)}${unit}`
                             }
                         />
 
@@ -113,7 +170,7 @@ function LineMetricChart({
                                 color: "#f4f4f5",
                             }}
                             formatter={(value) => [
-                                `${value}${unit}`,
+                                `${Number(value).toFixed(2)}${mode === "percent" ? "%" : unit}`,
                                 title,
                             ]}
                         />
