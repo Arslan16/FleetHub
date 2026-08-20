@@ -20,6 +20,9 @@ build:
     - image: fleethub/monitoring
       context: services/monitoring
 
+    - image: fleethub/ssh
+      context: services/ssh
+
 manifests:
   rawYaml:
     - k8s/namespace.yaml
@@ -34,6 +37,7 @@ manifests:
     - k8s/services/fleet/*.yaml
     - k8s/services/monitoring/*.yaml
     - k8s/services/agent-gateway/*.yaml
+    - k8s/services/ssh/*.yaml
     - k8s/services/frontend/*.yaml
 
     - k8s/migration_jobs/*.yaml

@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: ssh-app
+  namespace: fleethub
+
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 600
+  selector:
+    matchLabels:
+      app: ssh
+
+
+  template:
+    metadata:
+      labels:
+        app: ssh
+
+
+    spec:
+      containers:
+      - name: ssh
+        image: fleethub/ssh:latest
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 8500
+
+        envFrom:
+          - configMapRef:
+              name: ssh-config
+
+          # - secretRef:
+          #     name: ssh-secrets

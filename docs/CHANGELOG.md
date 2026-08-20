@@ -1,6 +1,20 @@
 # FleetHub ChangeLog
 ---
 
+## 1.0.0 - 2026-08-20 (23:30)
+
+### Added
+
+1. Добавлен сервис `ssh` с эндпоинтом `/connect` для открытия ssh соединения для терминала
+2. В сервисе `frontend` в `src.pages.servers.single.tabs` добавлена папка `terminal` с компонентами `Authorize`, `Connection`, `Terminal`
+3. В `k8s` и `docker` добавил конфигурационные `yaml` для сервиса `ssh`
+
+### Deleted
+
+1. В сервисе `fleet` в `schemas` из `server_model_json` удалены все поля, кроме изначальных `domain`, `ipv4`, `ipv6`
+
+---
+
 ## 0.9.0 - 2026-08-16 (23:28)
 
 ### Added

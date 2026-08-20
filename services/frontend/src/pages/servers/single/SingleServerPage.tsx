@@ -7,6 +7,7 @@ import type { ServerTab } from "../../../types/serverTab";
 import ServerHeader from "./ServerHeader";
 import Overview from "./tabs/overview/Overview";
 import Monitoring from "./tabs/monitoring/Monitoring";
+import Terminal from "./tabs/terminal/Terminal";
 
 
 function SingleServerPage() {
@@ -16,8 +17,8 @@ function SingleServerPage() {
         overview: <Overview />,
         monitoring: <Monitoring />,
         console: (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 py-20 text-center text-zinc-500">
-                Здесь будет SSH консоль
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 text-center text-zinc-500">
+                <Terminal/>
             </div>
         ),
         files: (

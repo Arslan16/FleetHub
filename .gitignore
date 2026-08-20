@@ -21,3 +21,7 @@ uv.lock
 .coverage
 .pytest_cache
 .hypothesis
+
+# Container with Ubuntu to test SSH
+ubuntu
+

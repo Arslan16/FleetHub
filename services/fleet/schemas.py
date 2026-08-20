@@ -141,42 +141,7 @@ server_model_json: dict = {
             "label": "IPv6 адрес",
             "required": False,
             "editable": True
-        },
-        {
-            "name": "os",
-            "type": "text",
-            "label": "ОС",
-            "required": True,
-            "editable": True
-        },
-                {
-            "name": "cpu_cores",
-            "type": "text",
-            "label": "Количество ядер",
-            "required": False,
-            "editable": True
-        },
-                {
-            "name": "cpu_max_frequency_ghz",
-            "type": "text",
-            "label": "Частота ЦП",
-            "required": False,
-            "editable": True
-        },
-                {
-            "name": "ram_total_bytes",
-            "type": "text",
-            "label": "Объем ОЗУ",
-            "required": False,
-            "editable": True
-        },
-                {
-            "name": "disk_total_bytes",
-            "type": "text",
-            "label": "Объем диска",
-            "required": False,
-            "editable": True
-        },
+        }
     ]
 }
 """
