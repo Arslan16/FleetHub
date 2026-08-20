@@ -5,7 +5,7 @@ import DefaultButton from "../../../../../components/DefaultButton";
 import type { Field } from "../../../../../types/field";
 import type { Server } from "../../../../../types/server";
 import { useServer } from "../../../../../context/ServerContext";
-import { getCreateServerFileds, updateServerInfo } from "../../../../../api/fleet"
+import { getOverviewServerFileds, updateServerInfo } from "../../../../../api/fleet"
 import ServerInfoField from "./ServerInfoField";
 
 
@@ -17,8 +17,8 @@ function ServerInfo() {
     const [ message, setMessage ] = useState<string>("");
     const {data: fields = []} = useQuery<Field[]>(
         {
-            queryKey: ["create-server-fields"],
-            queryFn: getCreateServerFileds,
+            queryKey: ["overview-server-fields"],
+            queryFn: getOverviewServerFileds,
             enabled: !!server
         }
     );

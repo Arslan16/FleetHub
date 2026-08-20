@@ -51,7 +51,8 @@ from schemas import (
     ServerId,
     UpdateServer,
     ServerInfoFromAgent,
-    server_model_json
+    create_server_model_json,
+    overview_server_model_json
 )
 from logger import logger
 from models import ServerTable
@@ -85,7 +86,7 @@ async def create_server_get_handler(
             "user_id": user.id
         }
     )
-    return JSONResponse(server_model_json)
+    return JSONResponse(create_server_model_json)
 
 
 @api_rt.post("/create")
@@ -193,6 +194,21 @@ async def servers_list_get_handler(
             }
         } for server in servers
     ])
+
+
+@api_rt.get("/get-full-info")
+async def get_full_info_fields_post_handler(
+    request: Request,
+    user: UserContext = Depends(authenticate_user),
+):
+    logger.info(
+        "Запрос полей, необходимых для полного отображения инфомрации о сервере",
+        {
+            "request": logger.get_request_info(request),
+            "user_id": user.id
+        }
+    )
+    return JSONResponse(overview_server_model_json)
 
 
 @api_rt.post("/get-full-info")

@@ -25,6 +25,15 @@ export async function getCreateServerFileds() {
     return response.data.fields;
 }
 
+export async function getOverviewServerFileds() {
+    const response = await axios.get(
+        `${import.meta.env.VITE_FLEET_SERVICE_URL}/get-full-info`,
+        {
+            withCredentials: true
+        }
+    );
+    return response.data.fields;
+}
 
 export async function updateServerInfo(server: Server): Promise<{ ok: boolean; error?: string }> {
     const response = await axios.post(

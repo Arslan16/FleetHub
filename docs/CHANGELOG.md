@@ -8,6 +8,13 @@
 1. Добавлен сервис `ssh` с эндпоинтом `/connect` для открытия ssh соединения для терминала
 2. В сервисе `frontend` в `src.pages.servers.single.tabs` добавлена папка `terminal` с компонентами `Authorize`, `Connection`, `Terminal`
 3. В `k8s` и `docker` добавил конфигурационные `yaml` для сервиса `ssh`
+4. В сервисе `fleet` в `schemas` добавил `overview_server_model_json`
+5. В сервисе `fleet` добавил эндпоинт на `GET` `/get-full-info` чтобы возвращать поля для Overview  - `overview_server_model_json`
+6. В сервисе `frontend` в `src.api.fleet` добавил функцию `getOverviewServerFileds` для получения полей для `Overview`
+
+### Changed
+
+1. В сервисе `fleet` в `schemas` переименовал `server_model_json` в `create_server_model_json`
 
 ### Deleted
 

@@ -10,8 +10,14 @@ from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from main import app
 from dependencies import async_session_generator, authenticate_user, authenticate_service
 from models import Table
-from schemas import server_model_json, UserContext, Server, UpdateServer, ServerInfoFromAgent
-
+from schemas import (
+    create_server_model_json,
+    overview_server_model_json,
+    UserContext,
+    Server,
+    UpdateServer,
+    ServerInfoFromAgent
+)
 from utils import wait_for_engine_connect
 
 from .factories import (
@@ -61,7 +67,11 @@ async def ac(session: AsyncSession):
 async def test_create_server_get_handler(ac: AsyncClient):
     response = await ac.get("/api/create")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json() == server_model_json
+    assert response.json() == create_server_model_json
+
+    response = await ac.get("/api/get-full-info")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == overview_server_model_json
 
 
 @pytest.mark.asyncio
