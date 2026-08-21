@@ -1,6 +1,8 @@
 import type { Dispatch, SetStateAction, RefObject } from "react";
+import { RotateCw } from "lucide-react";
 import {type FilesState} from "../../../../../types/files";
-import { downloadFile } from "../../../../../api/files";
+import { downloadFile, deleteFile } from "../../../../../api/files";
+import { useDialog } from "../../../../../context/DialogContext";
 
 
 interface FilesToolBarProps {
@@ -8,10 +10,12 @@ interface FilesToolBarProps {
     setFiles: Dispatch<SetStateAction<FilesState>>
     uploadInputRef: RefObject<HTMLElement | null>
     sessionId: string | null
+    reloadDirectory: () => void
 }
 
 
-function FilesToolBar({files, setFiles, uploadInputRef, sessionId}: FilesToolBarProps) {
+function FilesToolBar({files, setFiles, uploadInputRef, sessionId, reloadDirectory}: FilesToolBarProps) {
+    const { showDialog } = useDialog();
     const goBack = () => {
         if (files.currentPath === "/") {
             return;
@@ -29,19 +33,25 @@ function FilesToolBar({files, setFiles, uploadInputRef, sessionId}: FilesToolBar
         console.log("Create directory:", name);
     };
 
-    const deleteSelected = () => {
-        if (!files.selected) {
+    const deleteSelected = async () => {
+        if (!files.selected || sessionId == null) {
             return;
         }
 
-        if (!window.confirm(`Удалить "${files.selected.name}"?`)) {
-            return;
-        }
-
+        const confirmed = await showDialog({
+                title: "Удалить?",
+                description: "Это действие нельзя отменить.",
+                confirmText: "Удалить",
+                cancelText: "Отмена"
+            })
+        if (!confirmed) return;
+        
+        await deleteFile({sessionId, path: files.selected.path});
         setFiles((state) => ({
             ...state,
             selected: null
         }))
+        reloadDirectory()
     };
 
     const renameSelected = () => {
@@ -120,6 +130,14 @@ function FilesToolBar({files, setFiles, uploadInputRef, sessionId}: FilesToolBar
                 + Создать папку
             </button>
 
+            <button
+                type="button"
+                onClick={() => {}}
+                className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm"
+            >
+                + Создать файл
+            </button>
+
             <div className="mx-1 h-5 w-px bg-white/5" />
 
             <button
@@ -152,6 +170,14 @@ function FilesToolBar({files, setFiles, uploadInputRef, sessionId}: FilesToolBar
             </button>
 
             <div className="ml-auto">
+                <button
+                    type="button"
+                    onClick={reloadDirectory}
+                    className="luxe-btn-ghost !h-9 !w-9 !rounded-lg !p-0 disabled:cursor-not-allowed disabled:opacity-30"
+                    title="Обновить"
+                >
+                    <RotateCw size={15}/>
+                </button>
                 <button
                     type="button"
                     onClick={goBack}

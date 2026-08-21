@@ -472,6 +472,51 @@ async def download_file(
     )
 
 
+async def delete_remote_entry(
+    sftp: asyncssh.SFTPClient,
+    path: str,
+) -> None:
+    """Рекурсивно удаляет файл, симлинк или директорию.
+
+    Директории удаляются вместе со всем содержимым.
+    Симлинки удаляются как обычные записи и никогда не обходятся
+    рекурсивно, чтобы не следовать по ним за пределы удаляемой директории.
+
+    Args:
+        sftp (asyncssh.SFTPClient): Активный SFTP-клиент.
+        path (str): Путь к удаляемой записи.
+
+    Raises:
+        asyncssh.Error: При ошибке операции SFTP.
+        OSError: При сетевой ошибке.
+    """
+    attrs = await sftp.lstat(path)
+
+    if is_symbolic_link(attrs):
+        await sftp.remove(path)
+        return
+
+    if not is_directory(attrs):
+        await sftp.remove(path)
+        return
+
+    async for entry in sftp.scandir(path):
+        if entry.filename in (".", ".."):
+            continue
+
+        entry_path = posixpath.join(
+            path,
+            entry.filename,
+        )
+
+        await delete_remote_entry(
+            sftp=sftp,
+            path=entry_path,
+        )
+
+    await sftp.rmdir(path)
+
+
 __all__: list[str] = [
     "wait_for_engine_connect",
     "websocket_to_ssh",
@@ -483,4 +528,5 @@ __all__: list[str] = [
     "create_file_download",
     "create_directory_download",
     "download_file",
+    "delete_remote_entry"
 ]

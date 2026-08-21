@@ -24,3 +24,9 @@ class GetFiles(BaseModel):
 class DownloadFileRequest(BaseModel):
     session_id: str
     path: str
+
+
+class DeleteFileRequest(BaseModel):
+    session_id: str
+    path: str
+

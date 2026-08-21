@@ -108,7 +108,7 @@ function Files({
             return a.name.localeCompare(b.name);
         });
     }, [files.entries]);
-
+   
     const loadDirectory = useCallback(
         async (path: string) => {
             if (sessionId == null) {
@@ -135,6 +135,12 @@ function Files({
         },
         [sessionId],
     );
+
+    const reloadDirectory = useCallback(
+        async () => {
+            void loadDirectory(files.currentPath)
+        }, [files.currentPath, loadDirectory]
+    )
 
     useEffect(() => {
         void loadDirectory("/");
@@ -183,6 +189,7 @@ function Files({
                 setFiles={setFiles}
                 sessionId={sessionId}
                 uploadInputRef={uploadInputRef}
+                reloadDirectory={reloadDirectory}
             />
 
             <div className="min-h-0 max-h-[50vh] w-full min-w-0 overflow-scroll">

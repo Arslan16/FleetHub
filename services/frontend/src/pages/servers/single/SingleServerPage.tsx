@@ -65,7 +65,7 @@ function SingleServerPage() {
 
     return (
         <div className="luxe-animate-in luxe-animate-in flex h-full min-h-0 flex-col">
-            <ServerHeader activeTab={activeTab} setActiveTab={setActiveTab}/>
+            <ServerHeader activeTab={activeTab} setActiveTab={setActiveTab} connection={connection}/>
             <div className="p-6" id="tab-content-container">
                 {
                     tabs[activeTab]

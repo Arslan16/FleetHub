@@ -11,13 +11,24 @@ from fastapi import (
     HTTPException,
     Depends
 )
+from fastapi.responses import JSONResponse
 from dependencies import get_ssh_manager
 from logger import logger
-from schemas import FileEntry, FilesResponse, GetFiles, DownloadFileRequest
+from schemas import (
+    FileEntry,
+    FilesResponse,
+    GetFiles,
+    DownloadFileRequest,
+    DeleteFileRequest
+)
 from stat import S_ISDIR
 from ssh_manager import SSHManager
-from utils import websocket_to_ssh, ssh_to_websocket, download_file
-
+from utils import (
+    websocket_to_ssh,
+    ssh_to_websocket,
+    download_file,
+    delete_remote_entry
+)
 
 api_rt: APIRouter = APIRouter(prefix="/api")
 files_rt: APIRouter = APIRouter(prefix="/files")
@@ -199,3 +210,53 @@ async def download_file_endpoint(
             detail=str(exc),
         ) from exc
 
+
+@files_rt.post("/delete")
+async def delete_file_endpoint(
+    data: DeleteFileRequest,
+    ssh_manager: SSHManager = Depends(get_ssh_manager),
+):
+    """Удаляет файл, симлинк или директорию по SFTP.
+
+    Директории удаляются рекурсивно вместе со всем содержимым.
+
+    Args:
+        data (DeleteFileRequest): Идентификатор SSH-сессии и путь.
+        ssh_manager (SSHManager): Реестр активных SSH-сессий.
+
+    Raises:
+        HTTPException: 401, если сессия не найдена; 400, если удаление
+            завершилось ошибкой на удалённом сервере.
+    """
+    session = ssh_manager.get(data.session_id)
+
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="SSH session not found",
+        )
+
+    path = posixpath.normpath(data.path)
+
+    try:
+        sftp = await session.get_sftp()
+
+        await delete_remote_entry(
+            sftp=sftp,
+            path=path,
+        )
+
+    except (OSError, asyncssh.Error) as exc:
+        logger.exception(exc)
+
+        await session.invalidate_sftp()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    return JSONResponse({
+        "path": path,
+        "deleted": True,
+    })

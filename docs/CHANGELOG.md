@@ -18,6 +18,9 @@
 11. В сервисе `ssh` создал `ssh_manager` для хранения соединений по `session_id`
 12. В сервисе `ssh` создал эндпоинт `/files/download` который отправляет `FileResponse` на фронтенд для скачивания
 13. В сервисе `ssh` в `utils` добавил массу функций для рекурсивного создания zip архива директории котрую необходимо скачать
+14. В сервисе `ssh` создал эндпоинт `/files/delete` для удаления файлов и директорий
+15. В сервисе `ssh` в `utils` добавил функцию `delete_remote_entry`
+16. В сервисе `frontend` добавил в `src.pages.servers.single.tabs.files` добавил возможность обновить список и удалить файл или директорию
 
 ### Changed
 
@@ -26,6 +29,7 @@
 ### Deleted
 
 1. В сервисе `fleet` в `schemas` из `server_model_json` удалены все поля, кроме изначальных `domain`, `ipv4`, `ipv6`
+2. В сервисе `frontend` в `src.pages.servers.single` удалил `ServersActions`. Кнопку "Удалить сервер" переместил в `SingleServersPage`
 
 ---
 

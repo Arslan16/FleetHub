@@ -68,14 +68,12 @@ export function DialogProvider({ children }: { children: ReactNode }) {
             >
                 <Dialog.Portal>
 
-                    <Dialog.Overlay
-                        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
-                    />
+                    <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
 
                     <Dialog.Content
                         className="
                             luxe-panel panel-glow luxe-animate-in
-                            fixed
+                            fixed z-[51]
                             left-1/2
                             top-1/2
                             -translate-x-1/2

@@ -2,16 +2,17 @@ import type React from "react";
 import { ArrowLeft, LayoutDashboard, Activity, Terminal, FolderClosed } from "lucide-react";
 import { usePage } from "../../../context/PageContext";
 import type { ServerTab } from "../../../types/serverTab";
-
+import { type ConnectionData } from "../../../types/ssh";
 
 
 interface ServerHeaderProps {
     activeTab: ServerTab;
     setActiveTab: React.Dispatch<React.SetStateAction<ServerTab>>;
+    connection: ConnectionData | null;
 }
 
 
-function ServerHeader({ activeTab, setActiveTab }: ServerHeaderProps) {
+function ServerHeader({ activeTab, setActiveTab, connection }: ServerHeaderProps) {
     const {setPage} = usePage();
 
     const tabs: { key: ServerTab; label: string; icon: React.ReactNode }[] = [
@@ -39,7 +40,7 @@ function ServerHeader({ activeTab, setActiveTab }: ServerHeaderProps) {
                         <span
                             key={tab.key}
                             className={`luxe-tab flex items-center gap-1.5 ${activeTab === tab.key ? "luxe-tab-active" : ""}`}
-                            onClick={ () => setActiveTab(tab.key) }
+                            onClick={ () => tab.key == "files" && connection == null ? {} : setActiveTab(tab.key) }
                         >
                             {tab.icon}
                             {tab.label}
