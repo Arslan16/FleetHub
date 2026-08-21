@@ -1,7 +1,7 @@
 # FleetHub ChangeLog
 ---
 
-## 1.0.0 - 2026-08-20 (23:30)
+## 1.0.0 - 2026-08-21 (23:30)
 
 ### Added
 
@@ -11,6 +11,11 @@
 4. В сервисе `fleet` в `schemas` добавил `overview_server_model_json`
 5. В сервисе `fleet` добавил эндпоинт на `GET` `/get-full-info` чтобы возвращать поля для Overview  - `overview_server_model_json`
 6. В сервисе `frontend` в `src.api.fleet` добавил функцию `getOverviewServerFileds` для получения полей для `Overview`
+7. В сервисе `frontend` в `src.pages.servers.single.tabs` добавлена папка `files` с компонентами `Files`, `Header`, `StatusBar`, `ToolBar`
+8. В сервисе `frontend` в `src.types` и `src.api` добавил `files.tsx` для работы с файлами от сервиса `ssh`
+9. В сервисе `ssh` добавил эндпоинт `/api/files` специально под работу с файлами (Позже добавлю `/rename`, `/create` и тд)
+10. В сервисе `ssh` в `schemas` добавил модели `FileEntry`, `FileResponse`, `GetFiles`
+11. В сервисе `ssh` создал `ssh_manager` для хранения соединений по `session_id`
 
 ### Changed
 

@@ -1,20 +1,16 @@
-import { useState } from "react";
-
 import ConnectionAuthorize from "./Authorize";
 import Connection from "./Connection";
+import type { ConnectionData } from "../../../../../types/ssh";
+import type React from "react";
 
-
-interface ConnectionData {
-    host: string;
-    port: number;
-    username: string;
-    password: string;
+interface TerminalProps {
+    setSessionId: (arg0: string) => void
+    connection: ConnectionData | null,
+    setConnection: React.Dispatch<ConnectionData>
 }
 
 
-function Terminal() {
-    const [connection, setConnection] =
-        useState<ConnectionData | null>(null);
+function Terminal({setSessionId, connection, setConnection}: TerminalProps) {
 
     function onConnect(
         host: string,
@@ -22,29 +18,36 @@ function Terminal() {
         username: string,
         password: string,
     ) {
-        setConnection({
-            host,
-            port,
-            username,
-            password,
-        });
+        setConnection(
+            {
+                host,
+                port,
+                username,
+                password,
+            }
+        );
     }
 
     if (!connection) {
         return (
-            <ConnectionAuthorize
-                onConnect={onConnect}
-            />
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 text-center text-zinc-500"> 
+                <ConnectionAuthorize
+                    onConnect={onConnect}
+                />
+            </div>
         );
     }
 
     return (
-        <Connection
-            host={connection.host}
-            port={connection.port}
-            username={connection.username}
-            password={connection.password}
-        />
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 text-center text-zinc-500"> 
+            <Connection
+                setSessionId={setSessionId}
+                host={connection.host}
+                port={connection.port}
+                username={connection.username}
+                password={connection.password}
+            />
+        </div>
     );
 }
 

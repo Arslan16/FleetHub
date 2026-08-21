@@ -22,6 +22,8 @@ import os
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
+from ssh_manager import SSHManager
+
 
 PROJECT_NAME: str = "ssh"
 "Имя проекта для создания веб путей (root_path)"
@@ -47,8 +49,7 @@ LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
 AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
 "Адрес сервиса авторизации для провекри jwt"
 
-AGENT_GATEWAY_SHARED_SECRET: str = os.getenv("AGENT_GATEWAY_SHARED_SECRET")
-"Токен для авторизации между сервисами fleet и agent-gateway"
+SSH_MANAGER: SSHManager = SSHManager()
 
 
 __all__: list[str] = [

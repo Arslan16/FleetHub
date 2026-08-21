@@ -38,7 +38,7 @@ function ConnectionAuthorize({
     }
 
     return (
-        <div className="luxe-animate-in">
+        <>
             <div className="border-b border-white/5 px-6 pb-6">
                 <p className="luxe-kicker">
                     SSH-подключение
@@ -139,7 +139,7 @@ function ConnectionAuthorize({
                     Подключиться
                 </DefaultButton>
             </div>
-        </div>
+        </>
     );
 }
 

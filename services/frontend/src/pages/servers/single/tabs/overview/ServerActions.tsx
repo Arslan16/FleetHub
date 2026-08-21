@@ -1,8 +1,8 @@
 import { RotateCw, PauseCircle, Trash } from "lucide-react"
-import { deleteServerInfo } from "../../../api/fleet";
-import { useServer } from "../../../context/ServerContext";
-import { usePage } from "../../../context/PageContext";
-import { useDialog } from "../../../context/DialogContext";
+import { deleteServerInfo } from "../../../../../api/fleet";
+import { useServer } from "../../../../../context/ServerContext";
+import { usePage } from "../../../../../context/PageContext";
+import { useDialog } from "../../../../../context/DialogContext";
 
 
 function ServerActions() {

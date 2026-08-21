@@ -45,7 +45,7 @@ function ServerInfoField({editing,field, temporaryFormData, setTemporaryFormData
                 temporaryFormData?.static && ! isEditableField(field.name, temporaryFormData.editable)
                 ?
                     <span className="font-mono-luxe text-sm text-zinc-200">
-                        {server?.static[field.name] ?? ""}
+                        {server?.static[field.name] ?? "Доступно после регистрации агента"}
                     </span>
                 :
                 <></>

@@ -14,7 +14,10 @@
     - закрытие активных сессий базы данных;
     - освобождение подключения SQLAlchemy.
 """
+import debugpy
 import uvicorn
+
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -26,6 +29,7 @@ from slowapi.errors import RateLimitExceeded
 
 from api import api_rt
 from config import (
+    SSH_MANAGER,
     PROJECT_NAME,
     HOST,
     PORT,
@@ -34,7 +38,17 @@ from config import (
 from logger import logger
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    debugpy.listen(("0.0.0.0", 5678))
+
+    yield
+
+    await SSH_MANAGER.close_all()
+
+
 app: FastAPI = FastAPI(
+    lifespan=lifespan,
     root_path=f"/{PROJECT_NAME}"
 )
 "Главное приложений FastAPI"

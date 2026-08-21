@@ -1,4 +1,4 @@
-import ServerActions from "../../ServerActions";
+import ServerActions from "./ServerActions";
 import ServerInfo from "./ServerInfo";
 import AgentInfo from "./AgentInfo";
 

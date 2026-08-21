@@ -8,24 +8,21 @@ import ServerHeader from "./ServerHeader";
 import Overview from "./tabs/overview/Overview";
 import Monitoring from "./tabs/monitoring/Monitoring";
 import Terminal from "./tabs/terminal/Terminal";
+import Files from "./tabs/files/Files";
+import type { ConnectionData } from "../../../types/ssh";
+
 
 
 function SingleServerPage() {
     const { server, setServer } = useServer();
+    const [ sessionId, setSessionId] = useState<string | null>(null)
+    const [connection, setConnection] = useState<ConnectionData | null>(null);
 
     const tabs = {
         overview: <Overview />,
         monitoring: <Monitoring />,
-        console: (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 text-center text-zinc-500">
-                <Terminal/>
-            </div>
-        ),
-        files: (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 py-20 text-center text-zinc-500">
-                Здесь будут файлы по типу FileZilla
-            </div>
-        )
+        console: <Terminal setSessionId={setSessionId} connection={connection} setConnection={setConnection}/>,
+        files: <Files sessionId={sessionId}/>
     }
     const [activeTab, setActiveTab] = useState<ServerTab>("overview");
 
@@ -49,8 +46,8 @@ function SingleServerPage() {
 
     if (isLoading) {
         return (
-            <div className="flex flex-col items-center justify-center gap-3 py-24 text-zinc-400">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#e3b567]/30 border-t-[#e3b567]" />
+            <div className="flex flex-col items-center justify-center gap-3 py-24 text-zinc-400 text-center">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#e3b567]/30 border-t-[#e3b567] text-center" />
                 Загрузка информации о сервере...
             </div>
     )}

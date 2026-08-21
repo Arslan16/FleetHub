@@ -10,6 +10,7 @@ import { FitAddon } from "xterm-addon-fit";
 import "xterm/css/xterm.css";
 
 interface ConnectionProps {
+    setSessionId: (arg0: string) => void
     host: string;
     port?: number;
     username: string;
@@ -21,10 +22,12 @@ interface ConnectionProps {
 
 interface TerminalMessage {
     type: "output" | "error" | "connected" | "closed";
+    session_id?: string
     data?: string;
 }
 
 function Connection({
+    setSessionId,
     host,
     port = 22,
     username,
@@ -208,6 +211,7 @@ function Connection({
                             break;
 
                         case "connected":
+                            if (message.session_id != null) setSessionId(message.session_id)
                             terminal.write(
                                 "\x1b[90mConnected.\x1b[0m\r\n",
                             );
