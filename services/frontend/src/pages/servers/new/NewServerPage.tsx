@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { ArrowLeft, PlusCircle } from "lucide-react";
 
-import DefaultButton from "../../../components/DefaultButton";
+import AccentButton from "../../../components/AccentButton";
 import { usePage } from "../../../context/PageContext";
 import type { Field } from "../../../types/field";
 
@@ -94,10 +94,10 @@ function NewServerPage() {
             </div>
 
             <div className="flex justify-center pb-8">
-                <DefaultButton onClick={ createServer }>
+                <AccentButton onClick={ createServer }>
                     <PlusCircle size={16} />
                     Создать сервер
-                </DefaultButton>
+                </AccentButton>
             </div>
         </div>
     );

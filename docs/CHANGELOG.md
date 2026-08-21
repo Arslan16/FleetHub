@@ -21,15 +21,28 @@
 14. В сервисе `ssh` создал эндпоинт `/files/delete` для удаления файлов и директорий
 15. В сервисе `ssh` в `utils` добавил функцию `delete_remote_entry`
 16. В сервисе `frontend` добавил в `src.pages.servers.single.tabs.files` добавил возможность обновить список и удалить файл или директорию
+17. В сервисе `ssh` добавил эндпоинт `/files/upload` и в `utils` функцию `upload_file`
+18. В сервисе `frontend` в `pages.servers.single.tabs.ToolBar` реализовал функцию `handleUpload`
+19. В сервисе `agent-gateway` создал папку `artifacts` с файлом `fleethub-agent` (Собранный агент `Go`)
+20. В сервисе `agent-gateway` добавил эндпоинт `/download` который отдает файл `fleethub-agent`
+21. В сервисе `frontend` в `src.pages.servers.single.overview` в `AgentInfo` добавил кнопку "Скачать агент" которая загружает файл `fleethub-agent`
 
 ### Changed
 
 1. В сервисе `fleet` в `schemas` переименовал `server_model_json` в `create_server_model_json`
+2. В сервисе `frontend` компонент `src.components.DefaultButton` перенес в `src.components.AccentButton` а у `DefaultButton` поменял стили чтоб выглядела как обычная темная кнопка
+3. В сервисе `fleet` в `overview_server_model_json` добвил опциональное поле `unit` которое обозначает единицу измерения
+4. В сервисе `frontend` в `src.types.field` соответственно добавлен `unit?`
+5. В сервисе `fronted` в `src.pages.servers.single.monitoring` для графика `LineChart` изменил domain оси Y: максимальное значение теперь определяется через total, полученный от сервера.
 
 ### Deleted
 
 1. В сервисе `fleet` в `schemas` из `server_model_json` удалены все поля, кроме изначальных `domain`, `ipv4`, `ipv6`
 2. В сервисе `frontend` в `src.pages.servers.single` удалил `ServersActions`. Кнопку "Удалить сервер" переместил в `SingleServersPage`
+
+### Fixed
+
+1. В сервисе `frontend` в `src.pages.servers.single.tabs.overview` в `ServerInfoField` добавил перевод байт в мегабайты через функцию `normalizeStatic`
 
 ---
 

@@ -69,3 +69,27 @@ export async function deleteFile({
 
     return response.data;
 }
+
+interface UploadFileParams {
+    sessionId: string;
+    path: string;
+    file: File;
+}
+
+export async function uploadFile({
+    sessionId,
+    path,
+    file,
+}: UploadFileParams): Promise<void> {
+    const formData = new FormData();
+
+    formData.append("session_id", sessionId);
+    formData.append("path", path);
+    formData.append("file", file);
+
+    await axios.post(
+        `${import.meta.env.VITE_SSH_SERVICE_URL}/files/upload`,
+        formData,
+    );
+}
+

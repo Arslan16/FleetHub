@@ -179,36 +179,39 @@ overview_server_model_json: dict = {
             "name": "os",
             "type": "text",
             "label": "ОС",
-            "required": True,
-            "editable": True
+            "required": False,
+            "editable": False
         },
                 {
             "name": "cpu_cores",
             "type": "text",
             "label": "Количество ядер",
             "required": False,
-            "editable": True
+            "editable": False
         },
                 {
             "name": "cpu_max_frequency_ghz",
             "type": "text",
             "label": "Частота ЦП",
             "required": False,
-            "editable": True
+            "editable": False,
+            "unit": "GHz"
         },
-                {
+        {
             "name": "ram_total_bytes",
             "type": "text",
             "label": "Объем ОЗУ",
             "required": False,
-            "editable": True
+            "editable": False,
+            "unit": "Byte"
         },
                 {
             "name": "disk_total_bytes",
             "type": "text",
             "label": "Объем диска",
             "required": False,
-            "editable": True
+            "editable": False,
+            "unit": "Byte"
         },
     ]
 }

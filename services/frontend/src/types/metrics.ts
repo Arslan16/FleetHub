@@ -15,5 +15,6 @@ export interface LineMetricChartProps {
     metrics: Metric[];
     title: string;
     mode: MetricMode;
-    unit?: string;
+    unit: string;
+    total: number
 }

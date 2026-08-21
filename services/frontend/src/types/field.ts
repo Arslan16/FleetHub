@@ -7,4 +7,5 @@ export interface Field {
     label: string;
     required?: boolean;
     default?: string | number;
+    unit?: string
 }

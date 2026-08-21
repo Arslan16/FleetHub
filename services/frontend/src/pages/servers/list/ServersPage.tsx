@@ -6,7 +6,7 @@ import type { Server } from "../../../types/server";
 import { usePage } from "../../../context/PageContext";
 import { useServer } from "../../../context/ServerContext";
 
-import DefaultButton from "../../../components/DefaultButton";
+import AccentButton from "../../../components/AccentButton";
 import SingleServerCard from "./SingleServerCard";
 
 
@@ -91,11 +91,11 @@ function ServersFrame() {
                         />
                     </div>
 
-                    <DefaultButton
+                    <AccentButton
                         onClick={() => setPage("add_server")}
                     >
                         + Добавить сервер
-                    </DefaultButton>
+                    </AccentButton>
 
                 </div>
 

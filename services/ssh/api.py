@@ -9,7 +9,10 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
     HTTPException,
-    Depends
+    Depends,
+    UploadFile,
+    Form,
+    File
 )
 from fastapi.responses import JSONResponse
 from dependencies import get_ssh_manager
@@ -27,7 +30,8 @@ from utils import (
     websocket_to_ssh,
     ssh_to_websocket,
     download_file,
-    delete_remote_entry
+    delete_remote_entry,
+    upload_file
 )
 
 api_rt: APIRouter = APIRouter(prefix="/api")
@@ -259,4 +263,72 @@ async def delete_file_endpoint(
     return JSONResponse({
         "path": path,
         "deleted": True,
+    })
+
+
+@files_rt.post("/upload")
+async def upload_file_endpoint(
+    session_id: str = Form(...),
+    path: str = Form("/"),
+    file: UploadFile = File(...),
+    ssh_manager: SSHManager = Depends(get_ssh_manager),
+):
+    """Загружает файл на удалённый сервер по SFTP.
+
+    Args:
+        session_id (str): Идентификатор SSH-сессии.
+        path (str): Директория назначения на удалённом сервере.
+        file (UploadFile): Загружаемый файл.
+        ssh_manager (SSHManager): Реестр активных SSH-сессий.
+
+    Returns:
+        JSONResponse: Путь к загруженному файлу и статус операции.
+
+    Raises:
+        HTTPException: 401, если сессия не найдена; 400, если загрузка
+            завершилась ошибкой.
+    """
+    session = ssh_manager.get(session_id)
+
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="SSH session not found",
+        )
+
+    remote_path = posixpath.normpath(path)
+
+    try:
+        sftp = await session.get_sftp()
+
+        attrs = await sftp.stat(remote_path)
+
+        if not S_ISDIR(attrs.permissions):
+            raise HTTPException(
+                status_code=400,
+                detail="Destination path is not a directory",
+            )
+
+        uploaded_path = await upload_file(
+            sftp=sftp,
+            file=file,
+            remote_path=remote_path,
+        )
+
+    except (OSError, asyncssh.Error) as exc:
+        logger.exception(exc)
+
+        await session.invalidate_sftp()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    finally:
+        await file.close()
+
+    return JSONResponse({
+        "path": uploaded_path,
+        "uploaded": True,
     })

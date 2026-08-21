@@ -42,3 +42,16 @@ export async function sendRevokeTokenRequest(serverId: number) {
     )
     return response.data
 }
+
+
+export async function downloadAgent() {
+    const response = await axios.get(
+        `${import.meta.env.VITE_AGENT_GATEWAY_SERVICE_URL}/download`,
+        {
+            withCredentials: true,
+            responseType: "blob"
+        }
+    );
+
+    return response.data;
+}

@@ -17,7 +17,7 @@ import zipfile
 from collections.abc import AsyncIterator
 from urllib.parse import quote
 
-from fastapi import WebSocket
+from fastapi import WebSocket, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from starlette.background import BackgroundTask
 from stat import S_ISDIR, S_ISLNK
@@ -517,6 +517,36 @@ async def delete_remote_entry(
     await sftp.rmdir(path)
 
 
+async def upload_file(
+    sftp: asyncssh.SFTPClient,
+    file: UploadFile,
+    remote_path: str,
+) -> str:
+    filename = posixpath.basename(file.filename or "")
+
+    if not filename:
+        raise ValueError("Filename is empty")
+
+    remote_file_path = posixpath.join(
+        remote_path,
+        filename,
+    )
+
+    async with sftp.open(
+        remote_file_path,
+        "wb",
+    ) as remote_file:
+        while True:
+            chunk = await file.read(1024 * 1024)
+
+            if not chunk:
+                break
+
+            await remote_file.write(chunk)
+
+    return remote_file_path
+
+
 __all__: list[str] = [
     "wait_for_engine_connect",
     "websocket_to_ssh",
@@ -528,5 +558,6 @@ __all__: list[str] = [
     "create_file_download",
     "create_directory_download",
     "download_file",
-    "delete_remote_entry"
+    "delete_remote_entry",
+    "upload_file"
 ]

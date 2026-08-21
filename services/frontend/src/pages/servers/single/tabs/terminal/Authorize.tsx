@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { KeyRound } from "lucide-react";
 
-import DefaultButton from "../../../../../components/DefaultButton";
+import AccentButton from "../../../../../components/AccentButton";
 import { useServer } from "../../../../../context/ServerContext";
 
 
@@ -134,10 +134,10 @@ function ConnectionAuthorize({
             </div>
 
             <div className="flex justify-center pb-8">
-                <DefaultButton onClick={handleConnect}>
+                <AccentButton onClick={handleConnect}>
                     <KeyRound size={16} />
                     Подключиться
-                </DefaultButton>
+                </AccentButton>
             </div>
         </>
     );

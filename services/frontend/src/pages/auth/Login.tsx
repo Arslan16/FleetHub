@@ -2,7 +2,7 @@ import axios from "axios";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Crown, ShieldCheck, ArrowRight } from "lucide-react";
-import DefaultButton from "../../components/DefaultButton";
+import AccentButton from "../../components/AccentButton";
 
 
 function Login() {
@@ -137,9 +137,9 @@ function Login() {
                             <ArrowRight size={14} />
                         </Link>
 
-                        <DefaultButton onClick={log_in}>
+                        <AccentButton onClick={log_in}>
                             Войти
-                        </DefaultButton>
+                        </AccentButton>
 
                     </div>
                 </div>

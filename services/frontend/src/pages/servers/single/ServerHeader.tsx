@@ -38,12 +38,13 @@ function ServerHeader({ activeTab, setActiveTab, connection }: ServerHeaderProps
                 {
                     tabs.map((tab) => (
                         <span
+                            title={tab.key == "files" && connection == null ? "Сначала подключитесь по SSH во вкладке Консоль" : tab.label}
                             key={tab.key}
                             className={`luxe-tab flex items-center gap-1.5 ${activeTab === tab.key ? "luxe-tab-active" : ""}`}
                             onClick={ () => tab.key == "files" && connection == null ? {} : setActiveTab(tab.key) }
                         >
                             {tab.icon}
-                            {tab.label}
+                            {tab.key == "files" && connection == null ? `${tab.label} (Необходимо подключение консоли)` : tab.label}
                         </span>
                     ))
                 }

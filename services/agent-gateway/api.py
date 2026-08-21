@@ -25,7 +25,7 @@
 from pydantic import ValidationError
 from redis.asyncio import Redis
 from fastapi import APIRouter, Request, Depends
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from starlette import status
 
 from database import AgentManager, OutboxManager
@@ -377,6 +377,17 @@ async def revoke_token_post_handler(
         },
         status_code=status.HTTP_403_FORBIDDEN
     )
+
+
+@api_rt.get("/download")
+async def download_get_handler(
+    request: Request
+):
+    """
+    
+    """
+    logger.info("Запрос на загрузку агента!", logger.get_request_info(request))
+    return FileResponse("./artifacts/fleethub-agent", filename="fleethub-agent", media_type="application/octet-stream")
 
 
 __all__: list[str] = [

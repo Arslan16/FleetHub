@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Check, X, Info } from "lucide-react"
 import { useState, useEffect } from "react";
-import DefaultButton from "../../../../../components/DefaultButton";
+import AccentButton from "../../../../../components/AccentButton";
 import type { Field } from "../../../../../types/field";
 import type { Server } from "../../../../../types/server";
 import { useServer } from "../../../../../context/ServerContext";
@@ -69,10 +69,10 @@ function ServerInfo() {
                                 Отмена
                             </button>
 
-                            <DefaultButton onClick={onSaveClick}>
+                            <AccentButton onClick={onSaveClick}>
                                 <Check size={14} />
                                 Сохранить
-                            </DefaultButton>
+                            </AccentButton>
                         </div>
                     :
                         <button

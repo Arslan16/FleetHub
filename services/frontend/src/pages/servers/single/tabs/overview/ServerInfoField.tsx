@@ -2,6 +2,7 @@ import type { Field } from "../../../../../types/field";
 import type { Server } from "../../../../../types/server";
 import EditableField from "./EditableField";
 import { useServer } from "../../../../../context/ServerContext";
+import { bytesToMB } from "../monitoring/LineChart";
 
 
 function isEditableField(
@@ -16,6 +17,19 @@ interface ServerInfoFieldProps {
     field: Field,
     temporaryFormData: Server | null
     setTemporaryFormData: React.Dispatch<React.SetStateAction<Server | null>>
+}
+
+function normalizeStaticValue(temporaryFormData: Server | null, server: Server | undefined, field: Field) {
+    if (temporaryFormData?.static && ! isEditableField(field.name, temporaryFormData.editable)) {
+        let value = server?.static[field.name];
+        if (value == null) return "Доступно после регистрации агента"
+        if (field.unit == "Byte") {
+            return bytesToMB(Number(value)).toFixed(0) + " MB";
+        } else {
+            return `${value} ${field.unit ?? ""}`
+        }
+    }
+    return <></>
 }
 
 
@@ -42,13 +56,11 @@ function ServerInfoField({editing,field, temporaryFormData, setTemporaryFormData
                 : <></>
             }
             {
-                temporaryFormData?.static && ! isEditableField(field.name, temporaryFormData.editable)
-                ?
-                    <span className="font-mono-luxe text-sm text-zinc-200">
-                        {server?.static[field.name] ?? "Доступно после регистрации агента"}
-                    </span>
-                :
-                <></>
+                <span className="font-mono-luxe text-sm text-zinc-200">
+                    {
+                        normalizeStaticValue(temporaryFormData, server, field)
+                    }
+                </span>
             }
         </div>
     )

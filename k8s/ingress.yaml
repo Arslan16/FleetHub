@@ -6,6 +6,7 @@ metadata:
   namespace: fleethub
   annotations:
     nginx.ingress.kubernetes.io/x-forwarded-prefix: "/rmq"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1g"
 
 spec:
   ingressClassName: nginx

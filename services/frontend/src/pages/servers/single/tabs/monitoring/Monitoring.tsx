@@ -6,10 +6,12 @@ import MonitoringSection from "./MonitoringSection";
 
 import type { Metric } from "../../../../../types/metrics";
 import { useAgent } from "../../../../../context/AgentContex";
+import { bytesToMB } from "./LineChart";
 
 
 function Monitoring() {
-const { server } = useServer();
+    const { server } = useServer();
+    if (server == null) return <></>
     const { agent } = useAgent();
 
     const [metrics, setMetrics] = useState<Metric[]>([]);
@@ -72,6 +74,7 @@ const { server } = useServer();
                 metrics={metrics}
                 code="cpu"
                 valueUnit="GHz"
+                total={server.static.cpu_max_frequency_ghz ?? 0.0}
             />
 
             <MonitoringSection
@@ -79,6 +82,7 @@ const { server } = useServer();
                 metrics={metrics}
                 code="ram"
                 valueUnit="MB"
+                total={bytesToMB(server.static.ram_total_bytes)}
             />
 
             <MonitoringSection
@@ -86,6 +90,7 @@ const { server } = useServer();
                 metrics={metrics}
                 code="disk"
                 valueUnit="MB"
+                total={bytesToMB(server.static.disk_total_bytes)}
             />
         </div>
     );

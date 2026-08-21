@@ -2,7 +2,6 @@ import {
     useCallback,
     useEffect,
     useMemo,
-    useRef,
     useState,
 } from "react";
 
@@ -83,9 +82,6 @@ function Files({
 
     const [loading, setLoading] = useState(true);
 
-    const uploadInputRef =
-        useRef<HTMLInputElement>(null);
-
     const breadcrumbs = useMemo(() => {
         const parts = files.currentPath
             .split("/")
@@ -160,22 +156,6 @@ function Files({
         void loadDirectory(path);
     };
 
-    const handleUpload = (
-        event: React.ChangeEvent<HTMLInputElement>,
-    ) => {
-        const selectedFiles =
-            event.target.files;
-
-        if (!selectedFiles?.length) {
-            return;
-        }
-
-        // TODO:
-        // upload files to files.currentPath
-
-        event.target.value = "";
-    };
-
     return (
         <div className="luxe-panel flex flex-col">
 
@@ -188,7 +168,6 @@ function Files({
                 files={files}
                 setFiles={setFiles}
                 sessionId={sessionId}
-                uploadInputRef={uploadInputRef}
                 reloadDirectory={reloadDirectory}
             />
 
@@ -302,14 +281,6 @@ function Files({
 
             <FilesStatusBar
                 files={files}
-            />
-
-            <input
-                ref={uploadInputRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={handleUpload}
             />
         </div>
     );

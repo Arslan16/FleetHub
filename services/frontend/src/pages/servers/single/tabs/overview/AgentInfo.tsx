@@ -1,10 +1,11 @@
 import { KeyRound } from "lucide-react"
 import { useState, useEffect} from "react";
+import AccentButton from "../../../../../components/AccentButton";
 import DefaultButton from "../../../../../components/DefaultButton";
 import { useServer } from "../../../../../context/ServerContext";
 import { sendGenTokenRequest, sendRevokeTokenRequest } from "../../../../../api/agent-gateway";
 import { useAgent } from "../../../../../context/AgentContex";
-import { sendGetAgentInfo } from "../../../../../api/agent-gateway";
+import { sendGetAgentInfo, downloadAgent } from "../../../../../api/agent-gateway";
 
 
 function AgentInfo() {
@@ -12,7 +13,20 @@ function AgentInfo() {
     const { agent, setAgent} = useAgent();
     let [ agentHasRegisteredToken, SetAgentHasRegisteredToken] = useState<boolean>(false);
 
+    async function onDownloadAgentClick() {
+        const agentFile = await downloadAgent();
+        const url = URL.createObjectURL(agentFile);
 
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "fleethub-agent";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+    }
 
     async function onGenAgentTokenClick() {
         if (server == null) return;
@@ -62,7 +76,7 @@ function AgentInfo() {
                 </h2>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex gap-3 sm:flex-row sm:items-center">
                 <input
                     value={ agent?.token ?? ""}
                     type="text" readOnly
@@ -70,22 +84,24 @@ function AgentInfo() {
                     placeholder="Авторизационный токен"
                     onChange={(e) => console.log(e)}
                 />
+                <div className="flex gap-3">
                 {
                     agentHasRegisteredToken ? (
-                        <button
-                            className="luxe-btn-ghost !px-4 !py-2.5 text-sm hover:!border-[#f2596b]/40 hover:!text-[#f2596b] hover:!bg-[#f2596b]/10 shrink-0"
-                            onClick={ onRevokeAgentToken }
-                        >
+                        <AccentButton onClick={ onRevokeAgentToken }>
                             Отозвать токен
-                        </button>
+                        </AccentButton>
                     ) : (
-                        <div className="shrink-0">
-                            <DefaultButton onClick={ onGenAgentTokenClick }>
-                                Сгенерировать токен
-                            </DefaultButton>
-                        </div>
+
+                        <AccentButton onClick={ onGenAgentTokenClick }>
+                            Сгенерировать токен
+                        </AccentButton>
                     )
                 }
+                
+                <DefaultButton onClick={ onDownloadAgentClick }>
+                    Скачать агента
+                </DefaultButton>
+                </div>
             </div>
         </div>
     )

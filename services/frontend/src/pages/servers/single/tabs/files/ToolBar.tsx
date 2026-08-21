@@ -1,27 +1,24 @@
-import type { Dispatch, SetStateAction, RefObject } from "react";
+import type { Dispatch, SetStateAction} from "react";
+import { useRef } from "react";
 import { RotateCw } from "lucide-react";
 import {type FilesState} from "../../../../../types/files";
-import { downloadFile, deleteFile } from "../../../../../api/files";
+import { downloadFile, deleteFile, uploadFile } from "../../../../../api/files";
 import { useDialog } from "../../../../../context/DialogContext";
+import DefaultButton from "../../../../../components/DefaultButton";
+import AccentButton from "../../../../../components/AccentButton";
 
 
 interface FilesToolBarProps {
     files: FilesState
     setFiles: Dispatch<SetStateAction<FilesState>>
-    uploadInputRef: RefObject<HTMLElement | null>
     sessionId: string | null
     reloadDirectory: () => void
 }
 
 
-function FilesToolBar({files, setFiles, uploadInputRef, sessionId, reloadDirectory}: FilesToolBarProps) {
+function FilesToolBar({files, setFiles, sessionId, reloadDirectory}: FilesToolBarProps) {
     const { showDialog } = useDialog();
-    const goBack = () => {
-        if (files.currentPath === "/") {
-            return;
-        }
-    };
-
+    const uploadInputRef = useRef<HTMLInputElement>(null);
     const createFolder = () => {
         const name = window.prompt("Название папки");
 
@@ -109,34 +106,40 @@ function FilesToolBar({files, setFiles, uploadInputRef, sessionId, reloadDirecto
         }
     };
 
-    const upload = () => {
-        if (uploadInputRef != null) uploadInputRef.current?.click();
+    const handleUpload = async (
+        event: React.ChangeEvent<HTMLInputElement>,
+    ) => {
+        console.log(`handleUpload start`)
+        const selectedFile = event.target.files?.[0];
+
+        if (!selectedFile || !sessionId) {
+            return;
+        }
+
+        try {
+            console.log(`handleUpload before upload`)
+            await uploadFile({
+                sessionId,
+                path: files.currentPath,
+                file: selectedFile,
+            });
+            console.log(`handleUpload after upload`)
+            await reloadDirectory();
+        } finally {
+            event.target.value = "";
+        }
     };
+    const handleUploadClick = () => {
+        uploadInputRef.current?.click();
+    };
+
     return (
         <div className="sticky top-0 z-20 flex shrink-0 items-center gap-2 border-b border-white/5 px-4 py-2">
-            <button
-                type="button"
-                onClick={upload}
-                className="luxe-btn-primary !rounded-lg !px-3 !py-1.5 text-sm"
-            >
-                ↑ Загрузить
-            </button>
+            <AccentButton onClick={handleUploadClick}>↑ Загрузить</AccentButton>
 
-            <button
-                type="button"
-                onClick={createFolder}
-                className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm"
-            >
-                + Создать папку
-            </button>
+            <DefaultButton onClick={createFolder}>+ Создать папку</DefaultButton>
 
-            <button
-                type="button"
-                onClick={() => {}}
-                className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm"
-            >
-                + Создать файл
-            </button>
+            <DefaultButton onClick={() => {}}>+ Создать файл</DefaultButton>
 
             <div className="mx-1 h-5 w-px bg-white/5" />
 
@@ -178,16 +181,14 @@ function FilesToolBar({files, setFiles, uploadInputRef, sessionId, reloadDirecto
                 >
                     <RotateCw size={15}/>
                 </button>
-                <button
-                    type="button"
-                    onClick={goBack}
-                    disabled={files.currentPath === "/"}
-                    className="luxe-btn-ghost !h-9 !w-9 !rounded-lg !p-0 disabled:cursor-not-allowed disabled:opacity-30"
-                    title="Назад"
-                >
-                    ←
-                </button>
             </div>
+            <input
+                ref={uploadInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleUpload}
+            />
         </div>
     )
 }

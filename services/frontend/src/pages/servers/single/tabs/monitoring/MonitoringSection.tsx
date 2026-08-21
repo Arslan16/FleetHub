@@ -17,17 +17,16 @@ function getSectionIcon(title: string) {
 }
 
 
-function MonitoringSection({
-    title,
-    metrics,
-    code,
-    valueUnit,
-}: {
+interface MonitoringSectionProps {
     title: string;
     metrics: Metric[];
     code: string;
     valueUnit: string;
-}) {
+    total: number
+}
+
+
+function MonitoringSection({title, metrics, code, valueUnit, total}: MonitoringSectionProps) {
     const [open, setOpen] = useState(false);
     const [mode, setMode] = useState<MetricMode>("percent");
 
@@ -63,7 +62,7 @@ function MonitoringSection({
                     {latest && (
                         <span className="font-mono-luxe text-sm text-zinc-400">
                             {mode === "percent"
-                                ? `${latest.data.percent}%`
+                                ? `${latest.data.percent.toFixed(2)}%`
                                 : `${valueUnit === "GHz" ? latest.data.value : bytesToMB(latest.data.value).toFixed(2)} ${valueUnit}`}
                         </span>
                     )}
@@ -83,6 +82,7 @@ function MonitoringSection({
                         metrics={filteredMetrics}
                         mode={mode}
                         unit={mode === "percent" ? "%" : valueUnit}
+                        total={total}
                     />
                 </div>
             )}
