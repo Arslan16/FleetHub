@@ -103,7 +103,7 @@ function FilesToolBar({files, setFiles, uploadInputRef, sessionId}: FilesToolBar
         if (uploadInputRef != null) uploadInputRef.current?.click();
     };
     return (
-        <div className="flex shrink-0 items-center gap-2 border-b border-white/5 px-4 py-2">
+        <div className="sticky top-0 z-20 flex shrink-0 items-center gap-2 border-b border-white/5 px-4 py-2">
             <button
                 type="button"
                 onClick={upload}

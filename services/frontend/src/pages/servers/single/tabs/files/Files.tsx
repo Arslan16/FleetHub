@@ -171,144 +171,139 @@ function Files({
     };
 
     return (
-        <div className="luxe-animate-in flex h-full min-h-0 w-full min-w-0">
-            <div className="luxe-panel flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden">
+        <div className="luxe-panel flex flex-col">
 
-                <FilesHeader
-                    navigateTo={navigateTo}
-                    breadcrumbs={breadcrumbs}
-                />
+            <FilesHeader
+                navigateTo={navigateTo}
+                breadcrumbs={breadcrumbs}
+            />
 
-                <FilesToolBar
-                    files={files}
-                    setFiles={setFiles}
-                    sessionId={sessionId}
-                    uploadInputRef={uploadInputRef}
-                />
+            <FilesToolBar
+                files={files}
+                setFiles={setFiles}
+                sessionId={sessionId}
+                uploadInputRef={uploadInputRef}
+            />
 
-                <div className="min-h-0 flex-1 overflow-auto">
-                    <div className="min-w-[600px]">
+            <div className="min-h-0 max-h-[50vh] w-full min-w-0 overflow-scroll">
+                <div className="grid grid-cols-[minmax(280px,1fr)_120px_180px] border-b border-white/5 px-4">
+                    <div className="luxe-kicker px-2 py-2">
+                        Name
+                    </div>
 
-                        <div className="grid grid-cols-[minmax(280px,1fr)_120px_180px] border-b border-white/5 px-4">
-                            <div className="luxe-kicker px-2 py-2">
-                                Name
-                            </div>
+                    <div className="luxe-kicker px-2 py-2 text-right">
+                        Size
+                    </div>
 
-                            <div className="luxe-kicker px-2 py-2 text-right">
-                                Size
-                            </div>
-
-                            <div className="luxe-kicker px-2 py-2">
-                                Modified
-                            </div>
-                        </div>
-
-                        {loading ? (
-                            <div className="flex h-32 items-center justify-center">
-                                <span className="luxe-kicker">
-                                    Loading
-                                </span>
-                            </div>
-                        ) : sortedEntries.length === 0 ? (
-                            <div className="flex h-40 flex-col items-center justify-center gap-1">
-                                <span className="text-sm text-zinc-500">
-                                    Directory is empty
-                                </span>
-
-                                <span className="text-xs text-zinc-700">
-                                    Upload a file or create a folder
-                                </span>
-                            </div>
-                        ) : (
-                            sortedEntries.map(
-                                (entry) => {
-                                    const isSelected =
-                                        files.selected?.path ===
-                                        entry.path;
-
-                                    return (
-                                        <div
-                                            key={entry.path}
-                                            onClick={() =>
-                                                setFiles(
-                                                    (state) => ({
-                                                        ...state,
-                                                        selected:
-                                                            entry,
-                                                    }),
-                                                )
-                                            }
-                                            onDoubleClick={() =>
-                                                openDirectory(
-                                                    entry,
-                                                )
-                                            }
-                                            className={[
-                                                "grid cursor-default grid-cols-[minmax(280px,1fr)_120px_180px] border-b border-white/[0.025] px-4 transition",
-                                                isSelected
-                                                    ? "bg-[rgba(227,181,103,0.08)]"
-                                                    : "hover:bg-white/[0.025]",
-                                            ].join(" ")}
-                                        >
-                                            <div className="flex min-w-0 items-center gap-3 px-2 py-2.5">
-                                                <span
-                                                    className={[
-                                                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs",
-                                                        entry.isDirectory
-                                                            ? "border-[rgba(227,181,103,0.2)] bg-[rgba(227,181,103,0.06)] text-[var(--gold-400)]"
-                                                            : "border-white/5 bg-white/[0.025] text-zinc-500",
-                                                    ].join(" ")}
-                                                >
-                                                    {entry.isDirectory
-                                                        ? "DIR"
-                                                        : "FILE"}
-                                                </span>
-
-                                                <span
-                                                    className={[
-                                                        "truncate text-sm",
-                                                        isSelected
-                                                            ? "text-[var(--gold-200)]"
-                                                            : "text-zinc-300",
-                                                    ].join(" ")}
-                                                >
-                                                    {entry.name}
-                                                </span>
-                                            </div>
-
-                                            <div className="font-mono-luxe px-2 py-2.5 text-right text-xs text-zinc-600">
-                                                {entry.isDirectory
-                                                    ? "—"
-                                                    : formatSize(
-                                                          entry.size,
-                                                      )}
-                                            </div>
-
-                                            <div className="font-mono-luxe px-2 py-2.5 text-xs text-zinc-500">
-                                                {formatDate(
-                                                    entry.modifiedAt,
-                                                )}
-                                            </div>
-                                        </div>
-                                    );
-                                },
-                            )
-                        )}
+                    <div className="luxe-kicker px-2 py-2">
+                        Modified
                     </div>
                 </div>
 
-                <FilesStatusBar
-                    files={files}
-                />
+                {loading ? (
+                    <div className="flex h-32 items-center justify-center">
+                        <span className="luxe-kicker">
+                            Loading
+                        </span>
+                    </div>
+                ) : sortedEntries.length === 0 ? (
+                    <div className="flex h-40 flex-col items-center justify-center gap-1">
+                        <span className="text-sm text-zinc-500">
+                            Directory is empty
+                        </span>
 
-                <input
-                    ref={uploadInputRef}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={handleUpload}
-                />
+                        <span className="text-xs text-zinc-700">
+                            Upload a file or create a folder
+                        </span>
+                    </div>
+                ) : (
+                    sortedEntries.map(
+                        (entry) => {
+                            const isSelected =
+                                files.selected?.path ===
+                                entry.path;
+
+                            return (
+                                <div
+                                    key={entry.path}
+                                    onClick={() =>
+                                        setFiles(
+                                            (state) => ({
+                                                ...state,
+                                                selected:
+                                                    entry,
+                                            }),
+                                        )
+                                    }
+                                    onDoubleClick={() =>
+                                        openDirectory(
+                                            entry,
+                                        )
+                                    }
+                                    className={[
+                                        "grid cursor-default grid-cols-[minmax(280px,1fr)_120px_180px] border-b border-white/[0.025] px-4 transition",
+                                        isSelected
+                                            ? "bg-[rgba(227,181,103,0.08)]"
+                                            : "hover:bg-white/[0.025]",
+                                    ].join(" ")}
+                                >
+                                    <div className="flex min-w-0 items-center gap-3 px-2 py-2.5">
+                                        <span
+                                            className={[
+                                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs",
+                                                entry.isDirectory
+                                                    ? "border-[rgba(227,181,103,0.2)] bg-[rgba(227,181,103,0.06)] text-[var(--gold-400)]"
+                                                    : "border-white/5 bg-white/[0.025] text-zinc-500",
+                                            ].join(" ")}
+                                        >
+                                            {entry.isDirectory
+                                                ? "DIR"
+                                                : "FILE"}
+                                        </span>
+
+                                        <span
+                                            className={[
+                                                "truncate text-sm",
+                                                isSelected
+                                                    ? "text-[var(--gold-200)]"
+                                                    : "text-zinc-300",
+                                            ].join(" ")}
+                                        >
+                                            {entry.name}
+                                        </span>
+                                    </div>
+
+                                    <div className="font-mono-luxe px-2 py-2.5 text-right text-xs text-zinc-600">
+                                        {entry.isDirectory
+                                            ? "—"
+                                            : formatSize(
+                                                    entry.size,
+                                                )}
+                                    </div>
+
+                                    <div className="font-mono-luxe px-2 py-2.5 text-xs text-zinc-500">
+                                        {formatDate(
+                                            entry.modifiedAt,
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        },
+                    )
+                )}
             </div>
+
+            <FilesStatusBar
+                files={files}
+            />
+
+            <input
+                ref={uploadInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleUpload}
+            />
         </div>
     );
 }
