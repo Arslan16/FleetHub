@@ -1,28 +1,17 @@
 import type { Dispatch, SetStateAction, RefObject } from "react";
 import {type FilesState} from "../../../../../types/files";
+import { downloadFile } from "../../../../../api/files";
 
 
 interface FilesToolBarProps {
     files: FilesState
     setFiles: Dispatch<SetStateAction<FilesState>>
     uploadInputRef: RefObject<HTMLElement | null>
+    sessionId: string | null
 }
 
-// function getParentPath(path: string): string {
-//     if (path === "/") {
-//         return "/";
-//     }
 
-//     const parts = path.split("/").filter(Boolean);
-
-//     parts.pop();
-
-//     return parts.length > 0
-//         ? `/${parts.join("/")}`
-//         : "/";
-// }
-
-function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
+function FilesToolBar({files, setFiles, uploadInputRef, sessionId}: FilesToolBarProps) {
     const goBack = () => {
         if (files.currentPath === "/") {
             return;
@@ -78,13 +67,36 @@ function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
         );
     };
 
-    const downloadSelected = () => {
-        if (!files.selected || files.selected.isDirectory) {
+    const downloadSelected = async () => {
+        const entry = files.selected;
+
+        if (!entry || !sessionId) {
             return;
         }
 
-        // TODO: Download through SSH API.
-        console.log("Download:", files.selected.path);
+        try {
+            const blob = await downloadFile({
+                sessionId,
+                path: entry.path,
+            });
+
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = entry.name;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error(
+                "Failed to download file:",
+                error,
+            );
+        }
     };
 
     const upload = () => {
@@ -97,7 +109,7 @@ function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
                 onClick={upload}
                 className="luxe-btn-primary !rounded-lg !px-3 !py-1.5 text-sm"
             >
-                ↑ Upload
+                ↑ Загрузить
             </button>
 
             <button
@@ -105,7 +117,7 @@ function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
                 onClick={createFolder}
                 className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm"
             >
-                + Folder
+                + Создать папку
             </button>
 
             <div className="mx-1 h-5 w-px bg-white/5" />
@@ -114,12 +126,11 @@ function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
                 type="button"
                 onClick={downloadSelected}
                 disabled={
-                    !files.selected ||
-                    files.selected.isDirectory
+                    !files.selected
                 }
                 className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-30"
             >
-                ↓ Download
+                ↓ Скачать
             </button>
 
             <button
@@ -128,7 +139,7 @@ function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
                 disabled={!files.selected}
                 className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-30"
             >
-                Rename
+                Переименовать
             </button>
 
             <button
@@ -137,7 +148,7 @@ function FilesToolBar({files, setFiles, uploadInputRef}: FilesToolBarProps) {
                 disabled={!files.selected}
                 className="luxe-btn-ghost !rounded-lg !px-3 !py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-30"
             >
-                Delete
+                Удалить
             </button>
 
             <div className="ml-auto">

@@ -19,3 +19,8 @@ class FilesResponse(BaseModel):
 class GetFiles(BaseModel):
     session_id: str
     path: str
+
+
+class DownloadFileRequest(BaseModel):
+    session_id: str
+    path: str

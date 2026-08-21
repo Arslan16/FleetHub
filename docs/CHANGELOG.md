@@ -13,9 +13,11 @@
 6. В сервисе `frontend` в `src.api.fleet` добавил функцию `getOverviewServerFileds` для получения полей для `Overview`
 7. В сервисе `frontend` в `src.pages.servers.single.tabs` добавлена папка `files` с компонентами `Files`, `Header`, `StatusBar`, `ToolBar`
 8. В сервисе `frontend` в `src.types` и `src.api` добавил `files.tsx` для работы с файлами от сервиса `ssh`
-9. В сервисе `ssh` добавил эндпоинт `/api/files` специально под работу с файлами (Позже добавлю `/rename`, `/create` и тд)
+9. В сервисе `ssh` добавил группу путей `/api/files` специально под работу с файлами (Позже добавлю `/rename`, `/create` и тд)
 10. В сервисе `ssh` в `schemas` добавил модели `FileEntry`, `FileResponse`, `GetFiles`
 11. В сервисе `ssh` создал `ssh_manager` для хранения соединений по `session_id`
+12. В сервисе `ssh` создал эндпоинт `/files/download` который отправляет `FileResponse` на фронтенд для скачивания
+13. В сервисе `ssh` в `utils` добавил массу функций для рекурсивного создания zip архива директории котрую необходимо скачать
 
 ### Changed
 

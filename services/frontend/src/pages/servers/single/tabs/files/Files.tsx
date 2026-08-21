@@ -182,6 +182,7 @@ function Files({
                 <FilesToolBar
                     files={files}
                     setFiles={setFiles}
+                    sessionId={sessionId}
                     uploadInputRef={uploadInputRef}
                 />
 

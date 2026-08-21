@@ -21,3 +21,26 @@ export async function getFiles({
 
     return response.data;
 }
+
+interface DownloadFileParams {
+    sessionId: string;
+    path: string;
+}
+
+export async function downloadFile({
+    sessionId,
+    path,
+}: DownloadFileParams): Promise<Blob> {
+    const response = await axios.post(
+        `${import.meta.env.VITE_SSH_SERVICE_URL}/files/download`,
+        {
+            session_id: sessionId,
+            path,
+        },
+        {
+            responseType: "blob",
+        },
+    );
+
+    return response.data;
+}

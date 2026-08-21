@@ -228,5 +228,5 @@ __all__: list[str] = [
     "UpdateServer",
     "ServerInfoFromAgent",
     "create_server_model_json",
-    "overvew_server_model_json"
+    "overview_server_model_json"
 ]
