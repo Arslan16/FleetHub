@@ -46,6 +46,7 @@
 8. Актуализировал `docs/env.example` под новый `docker`
 9. В сервисе `frontend` в `src.context` в `DialogContext` добавил возможность создания диалога с полем ввода (`showInputDialog`)
 10. Во всех `Makefile` python сервисов написан таргет `stop-containers` который завершает работу контейнеров перед тестами и после них
+11. Актуализирована документация (`README.md`, `SRS.md`, `DIAGRAMS.md`)
 
 ### Deleted
 

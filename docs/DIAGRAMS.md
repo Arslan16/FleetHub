@@ -8,19 +8,26 @@
 4. [Диаграмма C4](#c4-container-layer)
 5. [ER Диаграммы](#er-диаграммы)
 
-**Примечание:** Диаграммы описаны с помощью `Mermaid` так что возможны несоответствия с `UML`, но описаны с максимально возможным соответствием
+**Примечание:** диаграммы представлены с использованием Mermaid. Возможны небольшие отличия от формального UML, однако структура и основные взаимодействия системы отражены максимально близко к фактической реализации.
 
-### Диаграмма компонентов
+---
+
+# Диаграмма компонентов
 
 ```mermaid
 flowchart TB
 
 User((Пользователь))
+Browser[Web Browser]
+Agent((FleetHub Agent))
 
-Frontend[Frontend<br/>React + TypeScript]
+subgraph Frontend["Frontend"]
 
-Agent((Агент))
+    UI[React + TypeScript]
+    Terminal[xterm.js<br/>Web Terminal]
+    Files[File Manager]
 
+end
 
 subgraph Services["Backend Services"]
 
@@ -32,8 +39,9 @@ subgraph Services["Backend Services"]
 
     Monitoring[Monitoring<br/>FastAPI]
 
-end
+    SSH[SSH<br/>FastAPI<br/>SSH / SFTP / WebSocket]
 
+end
 
 subgraph Databases["Database per Service"]
 
@@ -47,22 +55,18 @@ subgraph Databases["Database per Service"]
 
 end
 
+subgraph Infrastructure["Infrastructure"]
 
-subgraph Infrastructure["Infrastructure Components"]
-
-    Redis[(Redis<br/>Agent Tokens)]
+    Redis[(Redis<br/>Registration Tokens)]
 
     RabbitMQ[[RabbitMQ<br/>Message Broker]]
 
 end
 
-
-subgraph ELK["Logging Infrastructure"]
+subgraph Logging["Logging Infrastructure"]
 
     Logstash[Logstash]
-
     Elasticsearch[(Elasticsearch)]
-
     Kibana[Kibana]
 
     Logstash --> Elasticsearch
@@ -70,119 +74,128 @@ subgraph ELK["Logging Infrastructure"]
 
 end
 
+subgraph RemoteServer["Managed Server"]
 
-User --> Frontend
+    SSHD[OpenSSH]
+    SFTP[SFTP]
+    Shell[Remote Shell]
 
-Frontend --> Authorize
-Frontend --> Fleet
-Frontend --> Gateway
-Frontend --> Monitoring
+    SSHD --> Shell
+    SSHD --> SFTP
 
+    Agent
+end
+
+
+User --> Browser
+Browser --> UI
+
+UI --> Authorize
+UI --> Fleet
+UI --> Gateway
+UI --> Monitoring
+
+UI --> Terminal
+UI --> Files
+
+Terminal <-->|WebSocket| SSH
+Files <-->|HTTP| SSH
+
+SSH <-->|SSH| SSHD
+SSH <-->|SFTP| SFTP
 
 Fleet -->|JWT validation| Authorize
-
 Gateway -->|JWT validation| Authorize
-
 Monitoring -->|JWT validation| Authorize
 
-
-Agent <--> Gateway
-
-
 Authorize --> AuthDB
-
 Fleet --> FleetDB
-
 Gateway --> GatewayDB
-
 Monitoring --> MonitoringDB
 
+Gateway --> Redis
+Gateway --> RabbitMQ
 
-Gateway -->|Registration tokens| Redis
+RabbitMQ --> Monitoring
 
-Gateway -->|Metrics publish| RabbitMQ
-
+Agent -->|Registration / Heartbeat| Gateway
 
 Authorize -->|Logs| Logstash
 Fleet -->|Logs| Logstash
 Gateway -->|Logs| Logstash
 Monitoring -->|Logs| Logstash
-Monitoring -->|Metrics Observe| RabbitMQ
-
-linkStyle 7 stroke:#f97316,stroke-width:2px
-linkStyle 8 stroke:#f97316,stroke-width:2px
-linkStyle 9 stroke:#f97316,stroke-width:2px
-
-linkStyle 11 stroke:#16a34a,stroke-width:2px
-linkStyle 12 stroke:#16a34a,stroke-width:2px
-linkStyle 13 stroke:#16a34a,stroke-width:2px
-linkStyle 14 stroke:#16a34a,stroke-width:2px
-
-linkStyle 15 stroke:#2563eb,stroke-width:2px
-linkStyle 16 stroke:#2563eb,stroke-width:2px
-linkStyle 21 stroke:#2563eb,stroke-width:2px
-
-linkStyle 17 stroke:#9333ea,stroke-width:2px
-linkStyle 18 stroke:#9333ea,stroke-width:2px
-linkStyle 19 stroke:#9333ea,stroke-width:2px
-linkStyle 20 stroke:#9333ea,stroke-width:2px
-
+SSH -->|Logs| Logstash
 ```
 
-### UseCase Диаграмма
+---
+
+# UseCase Диаграмма
 
 ```mermaid
 flowchart LR
 
-    User((Пользователь))
-    Agent((FleetHub Agent))
+User((Пользователь))
+Agent((FleetHub Agent))
 
-    subgraph FleetHub["FleetHub System"]
+subgraph FleetHub["FleetHub System"]
 
-        direction TB
+    direction TB
 
-        UC2([Авторизация])
+    Registration([Регистрация])
+    Login([Авторизация])
 
-        UC3([Просмотр списка серверов])
-        UC4([Просмотр информации о сервере])
+    Servers([Управление серверами])
+    ServerInfo([Просмотр информации о сервере])
 
-        UC5([Добавление сервера])
-        UC11([Просмотр метрик сервера в процентах])
-        UC12([Просмотр метрик сервера в фактических значениях])
+    AgentToken([Создание токена агента])
+    AgentRevoke([Отзыв агента / токена])
+    AgentDownload([Скачивание FleetHub Agent])
 
-        UC6([Изменение информации о сервере])
-        UC7([Удаление информации о сервере])
+    Metrics([Просмотр метрик])
+    Terminal([Подключение к удаленному терминалу])
 
-        UC8([Создание авторизационного токена для агента])
-        UC9([ Отзыв авторизационного токена агента ])
+    BrowseFiles([Просмотр файлов])
+    UploadFile([Загрузка файла на сервер])
+    DownloadFile([Скачивание файла с сервера])
+    CreateFile([Создание файла / директории на сервере])
+    RenameFile([Переименование файла/директории на сервере])
+    DeleteFile([Удаление файла/директории на сервере])
+    DownloadDirectory([Скачивание директории с сервера в формате ZIP])
 
-        Registration([Регистрация])
-        UC10([Передача heartbeat])
+    Heartbeat([Передача heartbeat])
+    RegistrationAgent([Регистрация агента])
 
-    end
+end
 
+User --- Registration
+User --- Login
 
-    User --- UC2
-    User --- UC3
-    User --- UC4
-    User --- UC5
-    User --- UC6
-    User --- UC7
-    User --- UC8
-    User --- UC9
-    User --- Registration
-    User --- UC11
-    User --- UC12
+User --- Servers
+User --- ServerInfo
 
-    Agent --- Registration
-    Agent --- UC10
+User --- AgentToken
+User --- AgentRevoke
+User --- AgentDownload
 
-    User ~~~ Agent
+User --- Metrics
+
+User --- Terminal
+
+User --- BrowseFiles
+User --- UploadFile
+User --- DownloadFile
+User --- CreateFile
+User --- RenameFile
+User --- DeleteFile
+User --- DownloadDirectory
+
+Agent --- RegistrationAgent
+Agent --- Heartbeat
 ```
 
-### Диаграмма развертывания
+---
 
-**Примечание:** Маршрутизируется всё через `Ingress(Nginx)`. Пользователь напрямую взаимодействует только с `Frontend`
+# Диаграмма развертывания
 
 ```mermaid
 flowchart TB
@@ -190,77 +203,96 @@ flowchart TB
 subgraph Client["[Device] Клиентский компьютер"]
 
     User((Пользователь))
-    Browser[Веб-браузер]
+    Browser[Web Browser]
 
     User --> Browser
 
 end
 
-subgraph Server["[Device] Сервер Linux"]
+
+subgraph Server["[Device] Linux Server"]
 
     subgraph Kubernetes["[Environment] Kubernetes Cluster"]
 
         subgraph FrontendPod["[Pod] Frontend"]
+
             Frontend[React SPA]
-        end
+            XTerm[xterm.js]
 
-        subgraph Backend["Backend Services"]
-
-            direction LR
-
-            subgraph AuthorizePod["[Pod] Authorize"]
-                direction TB
-                Authorize[FastAPI]
-                AuthDB[(PostgreSQL)]
-                Authorize --> AuthDB
-            end
-
-            subgraph FleetPod["[Pod] Fleet"]
-                direction TB
-                Fleet[FastAPI]
-                FleetDB[(PostgreSQL)]
-                Fleet --> FleetDB
-            end
-
-            subgraph GatewayPod["[Pod] Agent Gateway"]
-                direction TB
-                Gateway[FastAPI]
-                GatewayDB[(PostgreSQL)]
-                Gateway --> GatewayDB
-            end
-
-            subgraph MonitoringPod["[Pod] Monitoring"]
-                direction TB
-                Monitoring[FastAPI]
-                MonitoringDB[(TimescaleDB)]
-                Monitoring --> MonitoringDB
-            end
+            Frontend --> XTerm
 
         end
+
+
+        subgraph AuthorizePod["[Pod] Authorize"]
+
+            Authorize[FastAPI]
+            AuthDB[(PostgreSQL)]
+
+            Authorize --> AuthDB
+
+        end
+
+
+        subgraph FleetPod["[Pod] Fleet"]
+
+            Fleet[FastAPI]
+            FleetDB[(PostgreSQL)]
+
+            Fleet --> FleetDB
+
+        end
+
+
+        subgraph GatewayPod["[Pod] Agent Gateway"]
+
+            Gateway[FastAPI]
+            GatewayDB[(PostgreSQL)]
+
+            Gateway --> GatewayDB
+
+        end
+
+
+        subgraph MonitoringPod["[Pod] Monitoring"]
+
+            Monitoring[FastAPI]
+            MetricsDB[(TimescaleDB)]
+
+            Monitoring --> MetricsDB
+
+        end
+
+
+        subgraph SSHPod["[Pod] SSH"]
+
+            SSH[FastAPI]
+            SSHManager[SSH Manager]
+
+            SSH --> SSHManager
+
+        end
+
 
         subgraph RedisPod["[Pod] Redis"]
+
             Redis[(Redis)]
+
         end
+
 
         subgraph RabbitMQPod["[Pod] RabbitMQ"]
+
             RabbitMQ[(RabbitMQ)]
+
         end
 
-        subgraph ELKStack["[Environment] ELK Stack"]
 
-            direction LR
+        subgraph ELK["[Environment] ELK"]
 
-            subgraph ElasticsearchPod["[Pod] Elasticsearch"]
-                Elasticsearch[(Elasticsearch)]
-            end
-
-            subgraph LogstashPod["[Pod] Logstash"]
-                Logstash[Logstash]
-            end
-
-            subgraph KibanaPod["[Pod] Kibana"]
-                Kibana[Kibana]
-            end
+            Logstash[Logstash]
+            Elasticsearch[(Elasticsearch)]
+            Kibana[Kibana]
 
             Logstash --> Elasticsearch
             Kibana --> Elasticsearch
@@ -271,56 +303,60 @@ subgraph Server["[Device] Сервер Linux"]
 
 end
 
-subgraph AgentHost["[Device] Удалённый сервер"]
+
+subgraph ManagedServer["[Device] Managed Linux Server"]
+
+    OpenSSH[OpenSSH Server]
+    Shell[Remote Shell]
+    SFTP[SFTP]
+
+    OpenSSH --> Shell
+    OpenSSH --> SFTP
+
     Agent((FleetHub Agent))
+
 end
+
 
 Browser --> Frontend
 
-Frontend -->|/authorize/api| Authorize
-Frontend -->|/fleet/api| Fleet
-Frontend -->|/agent-gateway/api| Gateway
-Frontend -->|/monitoring/api| Monitoring
+Frontend -->|REST API| Authorize
+Frontend -->|REST API| Fleet
+Frontend -->|REST API| Gateway
+Frontend -->|REST API| Monitoring
 
-Fleet -.->|JWT Check| Authorize
-Gateway -.->|JWT Check| Authorize
-Monitoring -.->|JWT Check| Authorize
+Frontend <-->|WebSocket| SSH
+
+Fleet -.->|JWT validation| Authorize
+Gateway -.->|JWT validation| Authorize
+Monitoring -.->|JWT validation| Authorize
 
 Gateway --> Redis
 Gateway --> RabbitMQ
-Monitoring --> RabbitMQ
 
-Agent <--> Gateway
+RabbitMQ --> Monitoring
+
+SSH <-->|SSH| OpenSSH
+SSH <-->|SFTP| SFTP
+
+Agent -->|Registration / Heartbeat| Gateway
 
 Authorize -->|Logs| Logstash
 Fleet -->|Logs| Logstash
 Gateway -->|Logs| Logstash
 Monitoring -->|Logs| Logstash
-
-%% Зеленый
-linkStyle 1 stroke:#16a34a,stroke-width:2px
-linkStyle 2 stroke:#16a34a,stroke-width:2px
-linkStyle 3 stroke:#16a34a,stroke-width:2px
-linkStyle 4 stroke:#16a34a,stroke-width:2px
-
-%% Оранжевый
-linkStyle 12 stroke:#f97316,stroke-width:2px
-linkStyle 13 stroke:#f97316,stroke-width:2px
-linkStyle 14 stroke:#f97316,stroke-width:2px
-
-%% Фиолетовый
-linkStyle 19 stroke:#9333ea,stroke-width:2px
-linkStyle 20 stroke:#9333ea,stroke-width:2px
-linkStyle 21 stroke:#9333ea,stroke-width:2px
-linkStyle 22 stroke:#9333ea,stroke-width:2px
+SSH -->|Logs| Logstash
 ```
 
-### C4 (Container Layer)
+---
+
+# C4 (Container Layer)
 
 ```mermaid
 flowchart LR
 
 User(("Пользователь"))
+Agent(("FleetHub Agent"))
 
 subgraph FleetHub["FleetHub System"]
 
@@ -334,71 +370,83 @@ subgraph FleetHub["FleetHub System"]
 
     Monitoring["Container<br/>Monitoring<br/>FastAPI"]
 
+    SSH["Container<br/>SSH<br/>FastAPI + SSH/SFTP"]
 
-    AuthDB[("Container<br/>Authorize Database<br/>PostgreSQL")]
+    AuthDB[("Container<br/>Authorize DB<br/>PostgreSQL")]
 
-    FleetDB[("Container<br/>Fleet Database<br/>PostgreSQL")]
+    FleetDB[("Container<br/>Fleet DB<br/>PostgreSQL")]
 
-    GatewayDB[("Container<br/>Agent Gateway Database<br/>PostgreSQL")]
+    GatewayDB[("Container<br/>Agent Gateway DB<br/>PostgreSQL")]
 
-    MetricsDB[("Container<br/>Monitoring Database<br/>TimescaleDB")]
+    MetricsDB[("Container<br/>Monitoring DB<br/>TimescaleDB")]
 
-
-    Redis["Container<br/>Redis<br/>Agent registration tokens"]
+    Redis["Container<br/>Redis<br/>Registration Tokens"]
 
     RabbitMQ["Container<br/>RabbitMQ<br/>Message Broker"]
 
-
-    ELK["Container<br/>Logging Platform<br/>Elasticsearch + Logstash + Kibana"]
+    ELK["Container<br/>ELK<br/>Elasticsearch + Logstash + Kibana"]
 
 end
 
 
-Agent["External System<br/>FleetHub Agent"]
-
-
 User -->|"HTTPS"| Frontend
-
 
 Frontend -->|"REST API"| Authorize
 Frontend -->|"REST API"| Fleet
 Frontend -->|"REST API"| Gateway
 Frontend -->|"REST API"| Monitoring
 
+Frontend <-->|"WebSocket"| SSH
 
 Fleet -->|"JWT validation"| Authorize
 Gateway -->|"JWT validation"| Authorize
 Monitoring -->|"JWT validation"| Authorize
 
-
 Authorize --> AuthDB
-
 Fleet --> FleetDB
-
 Gateway --> GatewayDB
+
 Gateway --> Redis
 Gateway --> RabbitMQ
-
 
 RabbitMQ --> Monitoring
 
 Monitoring --> MetricsDB
 
-
 Authorize -->|"Application logs"| ELK
 Fleet -->|"Application logs"| ELK
 Gateway -->|"Application logs"| ELK
 Monitoring -->|"Application logs"| ELK
+SSH -->|"Application logs"| ELK
 
 
-Agent -->|"Heartbeat / Metrics"| Gateway
+Agent -->|"Registration / Heartbeat"| Gateway
+
+SSH -->|"SSH / SFTP"| Agent
 ```
 
-### ER Диаграммы
+> Последняя связь концептуально означает подключение SSH-сервиса к **удаленному серверу, на котором работает Agent**. Сам Agent не является SSH-сервером.
 
 ---
 
-#### Agent-Gateway
+# ER Диаграммы
+
+## Authorize
+
+```mermaid
+erDiagram
+
+    t_users {
+        bigint id PK
+        varchar login UK
+        varchar password
+        varchar role
+    }
+```
+
+---
+
+## Fleet
 
 ```mermaid
 erDiagram
@@ -408,15 +456,43 @@ erDiagram
         varchar role
     }
 
+    t_servers {
+        bigint id PK
+        bigint user_id FK
+        varchar domain UK
+        varchar ipv4 UK
+        varchar ipv6 UK
+        varchar os
+        varchar status
+        bigint cpu_cores
+        float cpu_max_frequency_ghz
+        bigint ram_total_bytes
+        bigint disk_total_bytes
+        timestamp created_at
+    }
+
+    t_users ||--o{ t_servers : "owns"
+```
+
+---
+
+## Agent Gateway
+
+```mermaid
+erDiagram
+
+    t_users {
+        bigint id PK
+        varchar role
+    }
 
     t_agents {
         bigint id PK
         uuid token UK
-        bigint server_id UK
         bigint user_id
+        bigint server_id UK
         timestamp created_at
     }
-
 
     t_outbox {
         uuid id PK
@@ -426,71 +502,103 @@ erDiagram
         timestamp created_at
     }
 
-
-    t_agents ||--o{ t_outbox : "t_agents.id = t_outbox.agent_id"
+    t_agents ||--o{ t_outbox : "produces"
 ```
 
 ---
 
-#### Authorize
+## Monitoring
 
 ```mermaid
 erDiagram
-
-    t_users {
-        bigint id PK
-        varchar login
-        varchar password
-        varchar role
-    }
-```
-
----
-
-#### Fleet
-
-```mermaid
-erDiagram
-
-    t_users {
-        bigint id PK
-        varchar role
-    }
-
-
-    t_servers {
-        bigint id PK
-        bigint user_id
-        varchar domain UK
-        varchar ipv4 UK
-        varchar ipv6 UK
-        varchar os
-        varchar agent_id
-        varchar status
-        timestamp created_at
-    }
-
-
-    t_users ||--o{ t_servers : "t_users.id = t_servers.user_id"
-```
-
----
-
-#### Monitoring
-
-```mermaid
-erDiagram
-
-    t_users {
-        bigint id PK
-        varchar role
-    }
-
 
     t_metrics {
         timestamp created_at PK
         bigint agent_id PK
         varchar code PK
-        double value
+        jsonb data
     }
+```
+
+---
+
+## SSH
+
+SSH-сервис не имеет собственной бизнес-базы данных. Состояние активных SSH-сессий управляется приложением в памяти.
+
+```mermaid
+flowchart LR
+
+    User((User))
+
+    SSH[SSH Service]
+
+    Session[In-Memory<br/>SSH Session]
+
+    Remote[Remote Linux Server]
+
+    User --> SSH
+    SSH --> Session
+
+    Session <-->|SSH| Remote
+    Session <-->|SFTP| Remote
+```
+
+---
+
+# Общая архитектурная схема
+
+```mermaid
+flowchart TB
+
+    User((User))
+    Agent((FleetHub Agent))
+
+    Frontend[Frontend]
+
+    Authorize[Authorize]
+    Fleet[Fleet]
+    Gateway[Agent Gateway]
+    Monitoring[Monitoring]
+    SSH[SSH]
+
+    AuthDB[(PostgreSQL)]
+    FleetDB[(PostgreSQL)]
+    GatewayDB[(PostgreSQL)]
+    MetricsDB[(TimescaleDB)]
+
+    Redis[(Redis)]
+    RabbitMQ[[RabbitMQ]]
+
+    ELK[(ELK)]
+
+    Remote[Remote Linux Server<br/>SSH + SFTP + Agent]
+
+
+    User --> Frontend
+
+    Frontend --> Authorize
+    Frontend --> Fleet
+    Frontend --> Gateway
+    Frontend --> Monitoring
+    Frontend <-->|WebSocket| SSH
+
+    Authorize --> AuthDB
+    Fleet --> FleetDB
+    Gateway --> GatewayDB
+    Monitoring --> MetricsDB
+
+    Gateway --> Redis
+    Gateway --> RabbitMQ
+    RabbitMQ --> Monitoring
+
+    Agent --> Gateway
+
+    SSH --> Remote
+
+    Authorize --> ELK
+    Fleet --> ELK
+    Gateway --> ELK
+    Monitoring --> ELK
+    SSH --> ELK
 ```
