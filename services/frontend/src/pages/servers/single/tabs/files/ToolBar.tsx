@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction} from "react";
 import { useRef } from "react";
 import { RotateCw } from "lucide-react";
 import {type FilesState} from "../../../../../types/files";
-import { downloadFile, deleteFile, uploadFile } from "../../../../../api/files";
+import { downloadFile, deleteFile, uploadFile, createDirectory, createFile, renameFile } from "../../../../../api/files";
 import { useDialog } from "../../../../../context/DialogContext";
 import DefaultButton from "../../../../../components/DefaultButton";
 import AccentButton from "../../../../../components/AccentButton";
@@ -17,17 +17,58 @@ interface FilesToolBarProps {
 
 
 function FilesToolBar({files, setFiles, sessionId, reloadDirectory}: FilesToolBarProps) {
-    const { showDialog } = useDialog();
+    const { showDialog, showInputDialog } = useDialog();
     const uploadInputRef = useRef<HTMLInputElement>(null);
-    const createFolder = () => {
-        const name = window.prompt("Название папки");
+    const onClickcreateFolder = async () => {
+        if (!sessionId) {
+            return;
+        }
+
+        const name = await showInputDialog({
+            title: "Создать папку",
+            description: "Введите название новой папки.",
+            placeholder: "Название папки",
+            confirmText: "Создать",
+            cancelText: "Отмена",
+        });
 
         if (!name?.trim()) {
             return;
         }
 
-        // TODO: Create directory through SSH API.
-        console.log("Create directory:", name);
+        await createDirectory({
+            sessionId,
+            path: files.currentPath,
+            name: name.trim(),
+        });
+
+        await reloadDirectory();
+    };
+
+    const onClickCreateFile = async () => {
+        if (!sessionId) {
+            return;
+        }
+
+        const name = await showInputDialog({
+            title: "Создать файл",
+            description: "Введите название нового файла.",
+            placeholder: "Название файла",
+            confirmText: "Создать",
+            cancelText: "Отмена",
+        });
+
+        if (!name?.trim()) {
+            return;
+        }
+
+        await createFile({
+            sessionId,
+            path: files.currentPath,
+            name: name.trim(),
+        });
+
+        await reloadDirectory();
     };
 
     const deleteSelected = async () => {
@@ -51,27 +92,38 @@ function FilesToolBar({files, setFiles, sessionId, reloadDirectory}: FilesToolBa
         reloadDirectory()
     };
 
-    const renameSelected = () => {
-        if (!files.selected) {
+    const renameSelected = async () => {
+        const entry = files.selected;
+
+        if (!entry || !sessionId) {
             return;
         }
 
-        const name = window.prompt(
-            "Новое имя",
-            files.selected.name,
-        );
+        const name = await showInputDialog({
+            title: "Переименовать",
+            description: `Введите новое имя для «${entry.name}».`,
+            placeholder: "Новое имя",
+            defaultValue: entry.name,
+            confirmText: "Переименовать",
+            cancelText: "Отмена",
+        });
 
-        if (!name?.trim() || name === files.selected.name) {
+        if (!name?.trim() || name.trim() === entry.name) {
             return;
         }
 
-        // TODO: Rename through SSH API.
-        console.log(
-            "Rename:",
-            files.selected.path,
-            "->",
-            name,
-        );
+        await renameFile({
+            sessionId,
+            path: entry.path,
+            name: name.trim(),
+        });
+
+        setFiles((state) => ({
+            ...state,
+            selected: null,
+        }));
+
+        await reloadDirectory();
     };
 
     const downloadSelected = async () => {
@@ -129,17 +181,17 @@ function FilesToolBar({files, setFiles, sessionId, reloadDirectory}: FilesToolBa
             event.target.value = "";
         }
     };
-    const handleUploadClick = () => {
+    const onUploadClick = () => {
         uploadInputRef.current?.click();
     };
 
     return (
         <div className="sticky top-0 z-20 flex shrink-0 items-center gap-2 border-b border-white/5 px-4 py-2">
-            <AccentButton onClick={handleUploadClick}>↑ Загрузить</AccentButton>
+            <AccentButton onClick={onUploadClick}>↑ Загрузить</AccentButton>
 
-            <DefaultButton onClick={createFolder}>+ Создать папку</DefaultButton>
+            <DefaultButton onClick={onClickcreateFolder}>+ Создать папку</DefaultButton>
 
-            <DefaultButton onClick={() => {}}>+ Создать файл</DefaultButton>
+            <DefaultButton onClick={onClickCreateFile}>+ Создать файл</DefaultButton>
 
             <div className="mx-1 h-5 w-px bg-white/5" />
 

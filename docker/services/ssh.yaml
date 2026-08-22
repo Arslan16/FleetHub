@@ -18,6 +18,3 @@ services:
     restart: unless-stopped
     networks:
       - backend
-
-volumes:
-  fleet_postgres_data:

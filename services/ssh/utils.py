@@ -547,6 +547,24 @@ async def upload_file(
     return remote_file_path
 
 
+async def rename_remote_entry(
+    sftp: asyncssh.SFTPClient,
+    path: str,
+    name: str,
+) -> str:
+    destination = posixpath.join(
+        posixpath.dirname(path),
+        name,
+    )
+
+    await sftp.rename(
+        path,
+        destination,
+    )
+
+    return destination
+
+
 __all__: list[str] = [
     "wait_for_engine_connect",
     "websocket_to_ssh",
@@ -559,5 +577,6 @@ __all__: list[str] = [
     "create_directory_download",
     "download_file",
     "delete_remote_entry",
-    "upload_file"
+    "upload_file",
+    "rename_remote_entry"
 ]

@@ -208,3 +208,19 @@ class AgentManager:
         except Exception as exc:
             logger.exception(exc)
             return False
+
+    async def delete_agent_by_server_id(
+        self,
+        server_id: int
+    ) -> bool:
+        try:
+            stmt: Delete = delete(
+                AgentTable
+            ).where(
+                AgentTable.server_id == server_id
+            )
+            await self.session.execute(stmt)
+            return True
+        except Exception as exc:
+            logger.exception(exc)
+            return False

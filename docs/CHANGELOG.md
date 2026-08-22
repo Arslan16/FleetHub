@@ -26,6 +26,11 @@
 19. В сервисе `agent-gateway` создал папку `artifacts` с файлом `fleethub-agent` (Собранный агент `Go`)
 20. В сервисе `agent-gateway` добавил эндпоинт `/download` который отдает файл `fleethub-agent`
 21. В сервисе `frontend` в `src.pages.servers.single.overview` в `AgentInfo` добавил кнопку "Скачать агент" которая загружает файл `fleethub-agent`
+22. В сервисе `ssh` добавил эндпоинты `/create` и `/rename` для создания, переименования файлов и каталогов соответственно
+23. В сервисе `ssh` в `utils` добавил функции `rename_remote_entry`
+24. В сервисе `ssh` в `schemas` добавил `CreateFileRequest`, `RenameFileRequest`
+25. В сервисе `frontend` в `src.pages.servers.singe.tabs.files` в `FilesToolBar` реализовал функции `onClickCreateFile` и `onClickcreateFolder`
+26. В сервисе `fleet` в `http_client` создал функицю `delete_agent` и в сервисе `agent-gateway` создал эндпоинт `/delete` соответственно для удаления агента при удалении сервера
 
 ### Changed
 
@@ -34,6 +39,10 @@
 3. В сервисе `fleet` в `overview_server_model_json` добвил опциональное поле `unit` которое обозначает единицу измерения
 4. В сервисе `frontend` в `src.types.field` соответственно добавлен `unit?`
 5. В сервисе `fronted` в `src.pages.servers.single.monitoring` для графика `LineChart` изменил domain оси Y: максимальное значение теперь определяется через total, полученный от сервера.
+6. Актуализировал `yaml` файлы в `docker/` - добавил сервис `ssh`, в `services/fleet.yaml` добавил `AGENT_GATEWAY_SERVICE_URL` 
+7. Актуализировал `conf/nginx/nginx.conf` под новый `docker` с `ssh` сервисом
+8. Актуализировал `docs/env.example` под новый `docker`
+9. В сервисе `frontend` в `src.context` в `DialogContext` добавил возможность создания диалога с полем ввода (`showInputDialog`)
 
 ### Deleted
 

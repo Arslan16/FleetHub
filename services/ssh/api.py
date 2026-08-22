@@ -22,7 +22,9 @@ from schemas import (
     FilesResponse,
     GetFiles,
     DownloadFileRequest,
-    DeleteFileRequest
+    DeleteFileRequest,
+    CreateFileRequest,
+    RenameFileRequest
 )
 from stat import S_ISDIR
 from ssh_manager import SSHManager
@@ -31,7 +33,8 @@ from utils import (
     ssh_to_websocket,
     download_file,
     delete_remote_entry,
-    upload_file
+    upload_file,
+    rename_remote_entry
 )
 
 api_rt: APIRouter = APIRouter(prefix="/api")
@@ -332,3 +335,103 @@ async def upload_file_endpoint(
         "path": uploaded_path,
         "uploaded": True,
     })
+
+
+@files_rt.post("/create")
+async def create_file_endpoint(
+    data: CreateFileRequest,
+    ssh_manager: SSHManager = Depends(get_ssh_manager),
+):
+    """Создаёт файл или директорию на удалённом сервере."""
+
+    session = ssh_manager.get(data.session_id)
+
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="SSH session not found",
+        )
+
+    path = posixpath.normpath(
+        posixpath.join(data.path, data.name),
+    )
+
+    try:
+        sftp = await session.get_sftp()
+
+        if data.type == "Directory":
+            await sftp.mkdir(path)
+        else:
+            async with sftp.open(path, "w"):
+                pass
+    except (OSError, asyncssh.Error) as exc:
+        logger.exception(exc)
+
+        await session.invalidate_sftp()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    return JSONResponse({
+        "path": path,
+        "type": data.type,
+        "created": True,
+    })
+
+
+@files_rt.post("/rename")
+async def rename_file_endpoint(
+    data: RenameFileRequest,
+    ssh_manager: SSHManager = Depends(get_ssh_manager),
+):
+    """Переименовывает файл или директорию на удалённом сервере."""
+
+    session = ssh_manager.get(data.session_id)
+
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="SSH session not found",
+        )
+
+    path = posixpath.normpath(data.path)
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(
+            status_code=400,
+            detail="Name cannot be empty",
+        )
+
+    if name in (".", ".."):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid name",
+        )
+
+    try:
+        sftp = await session.get_sftp()
+
+        renamed_path = await rename_remote_entry(
+            sftp=sftp,
+            path=path,
+            name=name,
+        )
+
+    except (OSError, asyncssh.Error) as exc:
+        logger.exception(exc)
+
+        await session.invalidate_sftp()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    return JSONResponse({
+        "path": renamed_path,
+        "renamed": True,
+    })
+

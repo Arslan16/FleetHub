@@ -93,3 +93,61 @@ export async function uploadFile({
     );
 }
 
+interface CreateDirectoryParams {
+    sessionId: string;
+    path: string;
+    name: string;
+}
+
+export async function createDirectory({
+    sessionId,
+    path,
+    name,
+}: CreateDirectoryParams): Promise<void> {
+    await axios.post(
+        `${import.meta.env.VITE_SSH_SERVICE_URL}/files/create`,
+        {
+            type: "Directory",
+            session_id: sessionId,
+            path,
+            name,
+        },
+    );
+}
+
+export async function createFile({
+    sessionId,
+    path,
+    name,
+}: CreateDirectoryParams): Promise<void> {
+    await axios.post(
+        `${import.meta.env.VITE_SSH_SERVICE_URL}/files/create`,
+        {
+            type: "File",
+            session_id: sessionId,
+            path,
+            name,
+        },
+    );
+}
+
+interface RenameFileParams {
+    sessionId: string;
+    path: string;
+    name: string;
+}
+
+export async function renameFile({
+    sessionId,
+    path,
+    name,
+}: RenameFileParams): Promise<void> {
+    await axios.post(
+        `${import.meta.env.VITE_SSH_SERVICE_URL}/files/rename`,
+        {
+            session_id: sessionId,
+            path,
+            name,
+        },
+    );
+}

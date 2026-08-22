@@ -2,8 +2,9 @@ include:
   - redis.yaml
   - elk.yaml
   - rabbitmq.yaml
-  - services/agent-gateway.yaml
   - services/authorize.yaml
+  - services/ssh.yaml
+  - services/agent-gateway.yaml
   - services/fleet.yaml
   - services/monitoring.yaml
   - services/frontend.yaml

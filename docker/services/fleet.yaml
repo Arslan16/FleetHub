@@ -64,7 +64,9 @@ services:
       LOGSTASH_HOST: logstash_fleethub
       LOGSTASH_PORT: ${LOGSTASH_PORT}
       AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      AGENT_GATEWAY_SERVICE_URL: "http://agent-gateway:${AGENT_GATEWAY_APP_PORT}"
       AGENT_GATEWAY_SHARED_SECRET: ${FLEET_AGENT_GATEWAY_SHARED_AUTH_SECRET}
+
     ports:
       - "${FLEET_APP_PORT}:${FLEET_APP_PORT}"
     restart: unless-stopped

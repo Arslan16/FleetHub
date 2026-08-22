@@ -55,17 +55,6 @@ class ServersManager:
             )
             self.session.add(incoming_server)
             await self.session.commit()
-            logger.info(
-                "Создана запись о сервере",
-                {
-                    "user_id": user_id,
-                    "domain": domain,
-                    "ipv4": ipv4,
-                    "ipv6": ipv6,
-                    "os": os,
-                    "status": status
-                }
-            )
             await self.session.refresh(incoming_server)
             return incoming_server
         except Exception as exc:

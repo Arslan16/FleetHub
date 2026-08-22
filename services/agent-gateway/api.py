@@ -384,10 +384,33 @@ async def download_get_handler(
     request: Request
 ):
     """
-    
     """
     logger.info("Запрос на загрузку агента!", logger.get_request_info(request))
     return FileResponse("./artifacts/fleethub-agent", filename="fleethub-agent", media_type="application/octet-stream")
+
+
+@api_rt.post("/delete")
+async def delete_agent_post_handler(
+    request: Request,
+    data: ServerId,
+    user: UserContext = Depends(authenticate_user),
+    manager: AgentManager = Depends(get_agent_manager)
+):
+    """
+
+    """
+    log_data: dict = {
+        "request": logger.get_request_info(request),
+        "server_id": data.id,
+        "user_id": user.id
+    }
+    logger.info("Запрос на удаление агента", log_data)
+    result: bool = await manager.delete_agent_by_server_id(data.id)
+    return JSONResponse(
+        {
+            "ok": result
+        }
+    )
 
 
 __all__: list[str] = [

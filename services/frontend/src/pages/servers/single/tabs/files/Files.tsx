@@ -75,7 +75,7 @@ function Files({
     sessionId,
 }: FilesProps) {
     const [files, setFiles] = useState<FilesState>({
-        currentPath: "/",
+        currentPath: "~",
         entries: [],
         selected: null,
     });

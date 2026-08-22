@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -30,3 +31,15 @@ class DeleteFileRequest(BaseModel):
     session_id: str
     path: str
 
+
+class CreateFileRequest(BaseModel):
+    session_id: str
+    path: str
+    name: str
+    type: Literal["Directory", "File"]
+
+
+class RenameFileRequest(BaseModel):
+    session_id: str
+    path: str
+    name: str

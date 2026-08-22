@@ -12,6 +12,7 @@ services:
       - fleet
       - agent-gateway
       - monitoring
+      - ssh
     networks:
       - backend
     restart: unless-stopped

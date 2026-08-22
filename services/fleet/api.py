@@ -56,6 +56,7 @@ from schemas import (
 )
 from logger import logger
 from models import ServerTable
+from http_client import HTTP
 
 
 api_rt: APIRouter = APIRouter(prefix="/api", dependencies=[Depends(auto_upsert_user)])
@@ -382,6 +383,7 @@ async def delete_server_post_handler(
         server_id=data.id
     )
     if result:
+        await HTTP.delete_agent(data.id, request.cookies)
         logger.info("Сервер успешно удален!", log_data)
         return JSONResponse(
             {
