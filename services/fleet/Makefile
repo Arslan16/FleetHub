@@ -10,7 +10,7 @@ DB_USER = postgres
 DB_PASSWORD = postgres
 
 
-tests: test-db
+tests: stop-containers test-db
 	@echo "Запускаем unit-тесты fleet..."
 	DB_HOST=$(DB_HOST) \
 	DB_PORT=$(DB_PORT) \
@@ -19,10 +19,10 @@ tests: test-db
 	DB_PASSWORD=$(DB_PASSWORD) \
 	PYTHONPATH=. \
 	pytest -v -s --cov=. --cov-report=term-missing --cov-fail-under=90 ./tests
+	$(MAKE) stop-containers
 
 test-db:
 	@echo "Поднимаем тестовую Postgres для fleet..."
-	-docker rm -f $(POSTGRES_CONTAINER) || true
 	docker run -d --name $(POSTGRES_CONTAINER) -p $(DB_PORT):5432 \
 		-e POSTGRES_DB=$(DB_NAME) \
 		-e POSTGRES_USER=$(DB_USER) \
@@ -36,7 +36,7 @@ test-db:
 		sleep 1; \
 	done
 
-migration: test-db
+migration: stop-containers test-db
 	@test -n "$(m)" || (echo "Ошибка: укажи m=\"...\"" && exit 1)
 	@echo "Накатываем существующие миграции..."
 	DB_HOST=$(DB_HOST) \
@@ -54,3 +54,7 @@ migration: test-db
 		uv run --active alembic revision --autogenerate -m "$(m)"
 
 	-docker rm -f $(POSTGRES_CONTAINER) || true
+	$(MAKE) stop-containers
+
+stop-containers:
+	-@docker rm -f $(POSTGRES_CONTAINER) || true

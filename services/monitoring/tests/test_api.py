@@ -1,14 +1,20 @@
+import pytest
 import pytest_asyncio
-import config
 
+from fastapi import status
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
-from dependencies import async_session_generator, authenticate_user, check_server_ownership
+from database import MetricsManager
+from dependencies import (
+    async_session_generator,
+    authenticate_user
+)
 from main import app
 from models import Table
 from schemas import UserContext
+from utils import wait_for_engine_connect
 
 
 # фикстура для авторизации админа
@@ -21,11 +27,11 @@ async def fake_check_server_ownership():
 
 
 app.dependency_overrides[authenticate_user] = fake_authenticate_user
-app.dependency_overrides[check_server_ownership] = fake_check_server_ownership
 
 
 @pytest_asyncio.fixture(scope="function")
 async def session():
+    await wait_for_engine_connect(ASYNC_ENGINE)
     async with ASYNC_ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.drop_all)
         await conn.run_sync(Table.metadata.create_all)
@@ -47,18 +53,54 @@ async def ac(session: AsyncSession):
     app.dependency_overrides.pop(async_session_generator, None)
 
 
-@pytest_asyncio.fixture(autouse=True)
-async def redis_cleanup(monkeypatch):
-    yield
+@pytest.mark.asyncio
+async def test_get_metrics(
+    ac: AsyncClient,
+    session: AsyncSession,
+):
+    manager = MetricsManager(session)
 
-    await config.REDIS.aclose()
-
-    monkeypatch.setattr(
-        config,
-        "REDIS",
-        config.Redis(
-            host=config.REDIS_HOST,
-            port=config.REDIS_PORT,
-            decode_responses=True,
-        ),
+    await manager.create(
+        agent_id=1,
+        code="cpu",
+        data={
+            "percent": 42.5,
+            "value": 20.0,
+        },
     )
+
+    await manager.create(
+        agent_id=1,
+        code="ram",
+        data={
+            "percent": 63.2,
+            "value": 30.0,
+        },
+    )
+
+    await manager.create(
+        agent_id=2,
+        code="cpu",
+        data={
+            "percent": 99.9,
+            "value": 50.0,
+        },
+    )
+
+    await session.commit()
+
+    response = await ac.post(
+        "/get-metrics",
+        json={
+            "id": 1,
+            "for_last_seconds": 60,
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+
+    result = response.json()
+
+    assert len(result) == 2
+    assert {metric["code"] for metric in result} == {"cpu", "ram"}
+

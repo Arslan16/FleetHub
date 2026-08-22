@@ -9,20 +9,31 @@ DB_NAME = monitoring_test_db
 DB_USER = postgres
 DB_PASSWORD = postgres
 
+RABBITMQ_CONTAINER = monitoring_test_rabbitmq
+RABBITMQ_IMAGE = rabbitmq:4-management
+RABBITMQ_HOST = localhost
+RABBITMQ_PORT = 5673
+RABBITMQ_WEB_PORT = 15673
+RABBITMQ_USER = guest
+RABBITMQ_PASSWORD = guest
+RABBITMQ_METRICS_QUEUE = test_queue
 
-tests: test-db test-rabbitmq
-	@echo "Запускаем unit-тесты monitoring..."
+
+tests: stop-containers test-db test-rabbitmq
+	@echo "Запускаем unit-тесты fleet..."
 	DB_HOST=$(DB_HOST) \
 	DB_PORT=$(DB_PORT) \
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	RABBITMQ_PORT=$(RABBITMQ_PORT) \
+	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 	PYTHONPATH=. \
-	pytest -v -s --cov=. --cov-report=term-missing ./tests
+	pytest -vv -s --cov=. --cov-report=term-missing --cov-fail-under=90 ./tests --tb=short 2>&1
+	$(MAKE) stop-containers
 
 test-db:
 	@echo "Поднимаем тестовую Postgres для monitoring..."
-	-docker rm -f $(POSTGRES_CONTAINER) || true
 	docker run -d --name $(POSTGRES_CONTAINER) -p $(DB_PORT):5432 \
 		-e POSTGRES_DB=$(DB_NAME) \
 		-e POSTGRES_USER=$(DB_USER) \
@@ -37,10 +48,9 @@ test-db:
 
 test-rabbitmq:
 	@echo "Поднимаем тестовый RabbitMQ для agent-gateway..."
-	-docker rm -f $(RABBITMQ_CONTAINER) || true
 	docker run -d --name $(RABBITMQ_CONTAINER) -p $(RABBITMQ_PORT):5672 $(RABBITMQ_IMAGE)
 
-migration: test-db
+migration: stop-containers test-db
 	@test -n "$(m)" || (echo "Ошибка: укажи m=\"...\"" && exit 1)
 	@echo "Накатываем существующие миграции..."
 	DB_HOST=$(DB_HOST) \
@@ -56,5 +66,8 @@ migration: test-db
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
 		uv run --active alembic revision --autogenerate -m "$(m)"
+	$(MAKE) stop-containers
 
-	-docker rm -f $(POSTGRES_CONTAINER) || true
+stop-containers:
+	-@docker rm -f $(POSTGRES_CONTAINER) || true
+	-@docker rm -f $(RABBITMQ_CONTAINER) || true

@@ -1,4 +1,4 @@
-.PHONY: tests test-db clean-db
+.PHONY: tests test-db stop-containers migration
 
 POSTGRES_CONTAINER = agent-gateway_test_database
 POSTGRES_IMAGE = postgres:17
@@ -24,7 +24,7 @@ RABBITMQ_PASSWORD = guest
 RABBITMQ_METRICS_QUEUE = test_queue
 
 
-tests: test-db test-redis test-rabbitmq
+tests: stop-containers test-db test-redis test-rabbitmq
 	@echo "Запускаем unit-тесты fleet..."
 	DB_HOST=$(DB_HOST) \
 	DB_PORT=$(DB_PORT) \
@@ -37,11 +37,10 @@ tests: test-db test-redis test-rabbitmq
 	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 	PYTHONPATH=. \
 	pytest -vv -s --cov=. --cov-report=term-missing --cov-fail-under=90 ./tests --tb=short 2>&1
-
+	$(MAKE) stop-containers
 
 test-db:
 	@echo "Поднимаем тестовую Postgres для agent-gateway..."
-	-docker rm -f $(POSTGRES_CONTAINER) || true
 	docker run -d --name $(POSTGRES_CONTAINER) -p $(DB_PORT):5432 \
 		-e POSTGRES_DB=$(DB_NAME) \
 		-e POSTGRES_USER=$(DB_USER) \
@@ -57,7 +56,6 @@ test-db:
 
 test-redis:
 	@echo "Поднимаем тестовый Redis для agent-gateway..."
-	-docker rm -f $(REDIS_CONTAINER) || true
 	docker run -d --name $(REDIS_CONTAINER) -p $(REDIS_PORT):6379 $(REDIS_IMAGE)
 	until docker exec $(REDIS_CONTAINER) redis-cli ping | grep -q PONG; do \
 		echo "Ждем Redis..."; \
@@ -66,24 +64,9 @@ test-redis:
 
 test-rabbitmq:
 	@echo "Поднимаем тестовый RabbitMQ для agent-gateway..."
-	-docker rm -f $(RABBITMQ_CONTAINER) || true
 	docker run -d --name $(RABBITMQ_CONTAINER) -p $(RABBITMQ_PORT):5672 $(RABBITMQ_IMAGE)
 
-tests-debug: test-db test-redis test-rabbitmq
-	@echo "Запускаем unit-тесты fleet..."
-	DB_HOST=$(DB_HOST) \
-	DB_PORT=$(DB_PORT) \
-	DB_NAME=$(DB_NAME) \
-	DB_USER=$(DB_USER) \
-	DB_PASSWORD=$(DB_PASSWORD) \
-	REDIS_PORT=$(REDIS_PORT) \
-	REDIS_HOST=$(REDIS_HOST) \
-	RABBITMQ_PORT=$(RABBITMQ_PORT) \
-	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
-	PYTHONPATH=. \
-	python -m debugpy --listen 5678 --wait-for-client -m pytest -v -s --cov=. --cov-report=term-missing --full-trace ./tests
-
-migration: test-db
+migration: stop-containers test-db
 	@test -n "$(m)" || (echo "Ошибка: укажи m=\"...\"" && exit 1)
 	@echo "Накатываем существующие миграции..."
 	DB_HOST=$(DB_HOST) \
@@ -99,5 +82,9 @@ migration: test-db
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
 		uv run --active alembic revision --autogenerate -m "$(m)"
+	$(MAKE) stop-containers
 
-	-docker rm -f $(POSTGRES_CONTAINER) || true
+stop-containers:
+	-@docker rm -f $(POSTGRES_CONTAINER) || true
+	-@docker rm -f $(RABBITMQ_CONTAINER) || true
+	-@docker rm -f $(REDIS_CONTAINER) || true

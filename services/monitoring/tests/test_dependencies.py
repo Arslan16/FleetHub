@@ -4,27 +4,15 @@ import httpx
 
 from fastapi import HTTPException
 from starlette import status
+from unittest.mock import AsyncMock
 
 from config import ASYNC_ENGINE, FASTAPI_ASYNC_SESSIONMAKER
 from database import UsersManager
-from dependencies import authenticate_user
+from dependencies import authenticate_user, get_users_manager
 from models import Table
 from schemas import UserContext
 
 from .factories import test_engine, test_async_sessionmaker
-
-
-@pytest_asyncio.fixture(scope="function")
-async def session():
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Table.metadata.drop_all)
-        await conn.run_sync(Table.metadata.create_all)
-
-    async with test_async_sessionmaker() as session:
-        yield session
-        await session.commit()
-
-    await test_engine.dispose()
 
 
 @pytest.mark.asyncio
@@ -86,3 +74,21 @@ async def test_get_user_ids_by_status():
         user_ids = await manager.get_user_ids_by_status(UserContext.UserRoles.client)
         assert first_user_id in user_ids
         assert second_user_id in user_ids
+
+
+@pytest.mark.asyncio
+async def test_get_users_manager_success():
+    session = AsyncMock()
+
+    generator = get_users_manager(session)
+
+    manager = await anext(generator)
+
+    assert isinstance(manager, UsersManager)
+
+    with pytest.raises(StopAsyncIteration):
+        await anext(generator)
+
+    session.commit.assert_awaited_once()
+    session.rollback.assert_not_awaited()
+    session.close.assert_awaited_once()

@@ -15,7 +15,7 @@ from fastapi import (
     File
 )
 from fastapi.responses import JSONResponse
-from dependencies import get_ssh_manager
+from dependencies import get_ssh_manager, authenticate_user
 from logger import logger
 from schemas import (
     FileEntry,
@@ -42,7 +42,7 @@ api_rt: APIRouter = APIRouter(prefix="/api")
 """Основной роутер API SSH-сервиса."""
 
 
-files_rt: APIRouter = APIRouter(prefix="/files")
+files_rt: APIRouter = APIRouter(prefix="/files", dependencies=[Depends(authenticate_user)])
 """Роутер для работы с файлами на удалённых серверах."""
 
 

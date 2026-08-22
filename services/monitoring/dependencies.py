@@ -16,12 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import (
     FASTAPI_ASYNC_SESSIONMAKER,
-    AUTHORIZE_SERVICE_URL,
-    FLEET_SERVICE_URL
+    AUTHORIZE_SERVICE_URL
 )
 from database import MetricsManager, UsersManager
 from logger import logger
-from schemas import UserContext, ServerId
+from schemas import UserContext
 
 
 async def async_session_generator() -> AsyncGenerator[AsyncSession]:
@@ -164,63 +163,3 @@ async def get_metrics_manager(
         raise
     finally:
         await session.close()
-
-
-async def check_server_ownership(
-    request: Request,
-    data: ServerId,
-    user: UserContext = Depends(authenticate_user),
-) -> bool:
-    """
-    Проверяет через сервис Fleet, существует ли сервер
-    и принадлежит ли он текущему пользователю.
-
-    Args:
-        request: Текущий HTTP-запрос.
-        data: Идентификатор сервера.
-        user: Текущий авторизованный пользователь.
-
-    Returns:
-        UserContext: Пользователь, прошедший проверку.
-
-    Raises:
-        HTTPException:
-            - 403: сервер принадлежит другому пользователю;
-            - 404: сервер не найден;
-            - 502: Fleet вернул некорректный ответ;
-            - 503: сервис Fleet недоступен.
-    """
-    fleet_service_url = f"{FLEET_SERVICE_URL}/api/check-ownership"
-
-    try:
-        async with httpx.AsyncClient() as client:
-            resp = await client.post(
-                fleet_service_url,
-                json={
-                    "id": data.id
-                },
-                cookies=request.cookies
-            )
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Fleet service unavailable",
-        ) from exc
-
-    if resp.status_code == status.HTTP_200_OK:
-        return user
-
-    if resp.status_code in (
-        status.HTTP_403_FORBIDDEN,
-        status.HTTP_404_NOT_FOUND,
-    ):
-        raise HTTPException(
-            status_code=resp.status_code,
-            detail=resp.json().get("detail"),
-        )
-
-    raise HTTPException(
-        status_code=status.HTTP_502_BAD_GATEWAY,
-        detail="Invalid response from Fleet service",
-    )
-

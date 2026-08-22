@@ -30,6 +30,9 @@
 23. В сервисе `ssh` в `utils` добавил функции `rename_remote_entry`
 24. В сервисе `ssh` в `schemas` добавил `CreateFileRequest`, `RenameFileRequest`
 25. В сервисе `frontend` в `src.pages.servers.singe.tabs.files` в `FilesToolBar` реализовал функции `onClickCreateFile` и `onClickcreateFolder`
+26. В сервисе `ssh` добавил проверку авторизации у сервиса `authorize`
+27. Написал тесты для `monitoring` с `coverage 90+%`
+28. Написаны (Откровенно говоря сгенерированы) тесты для сервиса `ssh` с `coverage: 90%`
 
 ### Changed
 
@@ -42,6 +45,7 @@
 7. Актуализировал `conf/nginx/nginx.conf` под новый `docker` с `ssh` сервисом
 8. Актуализировал `docs/env.example` под новый `docker`
 9. В сервисе `frontend` в `src.context` в `DialogContext` добавил возможность создания диалога с полем ввода (`showInputDialog`)
+10. Во всех `Makefile` python сервисов написан таргет `stop-containers` который завершает работу контейнеров перед тестами и после них
 
 ### Deleted
 

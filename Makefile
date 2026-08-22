@@ -1,6 +1,6 @@
 .PHONY: tree count ruff-check ruff-fix docker-start docker-start-daemon docker-stop\
 docker-restart k8s-apply k8s-start-dev k8s-pods k8s-logs k8s-delete-pod \
-k8s-delete-deployment k8s-full-clear test test-all docker-prune
+k8s-delete-deployment k8s-full-clear test test-all docker-prune zip
 
 tree:
 	tree -I .git -I .venv -I node_modules -I __pycache__
@@ -75,7 +75,10 @@ test:
 	done
 
 test-all:
-	@$(MAKE) test authorize agent-gateway fleet
+	@$(MAKE) test authorize agent-gateway fleet monitoring ssh
+
+zip:
+	git archive -o fleethub.zip dev
 
 %:
 	@:

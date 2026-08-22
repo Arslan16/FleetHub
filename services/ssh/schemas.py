@@ -11,10 +11,34 @@
     - RenameFileRequest: Параметры переименования файла или директории.
 """
 from datetime import datetime
+from enum import StrEnum
 
 from typing import Literal
 
 from pydantic import BaseModel
+
+
+class UserContext(BaseModel):
+    """
+    Контекст авторизованного пользователя.
+
+    Используется для передачи информации о пользователе между сервисами
+    и проверки прав доступа при выполнении операций.
+    """
+
+    class UserRoles(StrEnum):
+        """
+        Возможные роли пользователей в системе.
+        """
+
+        client = "client"
+        admin = "admin"
+
+    id: int
+    """Уникальный идентификатор пользователя."""
+
+    role: str
+    """Роль пользователя в системе."""
 
 
 class FileEntry(BaseModel):
