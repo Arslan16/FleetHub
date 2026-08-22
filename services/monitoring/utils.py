@@ -99,6 +99,9 @@ async def run_try_rabbitmq_connection_loop():
 
 
 async def register_callback_on_metrics_queue():
+    """
+    Устанавливает подключение к RabbitMQ и регистрирует обработчик очереди метрик.
+    """
     await run_try_rabbitmq_connection_loop()
     await RABBITMQ_MANAGER.register_callback_on_queue(RABBITMQ_METRICS_QUEUE, accept_metrics)
 

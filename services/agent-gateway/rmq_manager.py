@@ -88,6 +88,12 @@ class RabbitMQManager:
             return False
 
     async def connect(self):
+        """
+        Устанавливает подключение к RabbitMQ и создает канал для взаимодействия с ним.
+
+        Returns:
+            RabbitMQManager: Текущий экземпляр менеджера RabbitMQ.
+        """
         self.connection = await aio_pika.connect_robust(
             host=self.credintails.host,
             port=self.credintails.port,
@@ -98,6 +104,9 @@ class RabbitMQManager:
         return self
 
     async def close(self):
+        """
+        Закрывает канал и соединение с RabbitMQ, если они были открыты.
+        """
         if self.channel and not self.channel.is_closed:
             await self.channel.close()
         if self.connection and not self.connection.is_closed:

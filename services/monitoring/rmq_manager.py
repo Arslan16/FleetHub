@@ -32,6 +32,12 @@ class RabbitMQCredentials:
     password: str
 
     def to_connection_params(self) -> dict:
+        """
+        Преобразует данные авторизации в параметры подключения к RabbitMQ.
+
+        Returns:
+            dict: Параметры подключения к RabbitMQ.
+        """
         return {
             "host": self.host,
             "port": self.port,
@@ -40,6 +46,12 @@ class RabbitMQCredentials:
         }
 
     def to_url(self) -> str:
+        """
+        Формирует URL для подключения к RabbitMQ.
+
+        Returns:
+            str: URL подключения в формате AMQP.
+        """
         return f"amqp://{self.login}:{self.password}@{self.host}:{self.port}"
 
 
@@ -62,7 +74,21 @@ class RabbitMQManager:
         agent_id: int,
         durable: bool = True
     ) -> bool:
+        """
+        Отправляет сообщение в указанную очередь RabbitMQ.
 
+        Args:
+            queue_name (str): Наименование очереди.
+            message (str | dict | list | Any): Сообщение для отправки.
+            agent_id (int): Идентификатор агента, для которого отправляется сообщение.
+            durable (bool): Определяет, должна ли очередь сохраняться после перезапуска RabbitMQ.
+
+        Returns:
+            bool: `True` если сообщение успешно отправлено, иначе `False`.
+
+        Raises:
+            RuntimeError: Если подключение к RabbitMQ не установлено.
+        """
         if not self.channel:
             raise RuntimeError("RabbitMQ is not connected")
 
@@ -94,6 +120,17 @@ class RabbitMQManager:
         callback: Callable,
         durable: bool = True
     ):
+        """
+        Регистрирует callback для обработки сообщений из указанной очереди.
+
+        Args:
+            queue_name (str): Наименование очереди.
+            callback (Callable): Функция, вызываемая при получении сообщения.
+            durable (bool): Определяет, должна ли очередь сохраняться после перезапуска RabbitMQ.
+
+        Returns:
+            str: Идентификатор зарегистрированного consumer.
+        """
         queue = await self.channel.declare_queue(
             queue_name,
             durable=durable,
@@ -107,6 +144,12 @@ class RabbitMQManager:
         return await queue.consume(callback)
 
     async def connect(self):
+        """
+        Устанавливает подключение к RabbitMQ и создает канал для взаимодействия с ним.
+
+        Returns:
+            RabbitMQManager: Текущий экземпляр менеджера RabbitMQ.
+        """
         self.connection = await aio_pika.connect_robust(
             host=self.credintails.host,
             port=self.credintails.port,
@@ -117,6 +160,9 @@ class RabbitMQManager:
         return self
 
     async def close(self):
+        """
+        Закрывает канал и соединение с RabbitMQ, если они были открыты.
+        """
         if self.channel and not self.channel.is_closed:
             await self.channel.close()
         if self.connection and not self.connection.is_closed:

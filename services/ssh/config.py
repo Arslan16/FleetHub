@@ -50,6 +50,7 @@ AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
 "Адрес сервиса авторизации для провекри jwt"
 
 SSH_MANAGER: SSHManager = SSHManager()
+"Глобальный SSH менеджер. Хранит и управляет соединениями ssh"
 
 
 __all__: list[str] = [
@@ -60,5 +61,6 @@ __all__: list[str] = [
     "RATE_LIMIT",
     "LOGSTASH_HOST",
     "LOGSTASH_PORT",
-    "AUTHORIZE_SERVICE_URL"
+    "AUTHORIZE_SERVICE_URL",
+    "SSH_MANAGER"
 ]

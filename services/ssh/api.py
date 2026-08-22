@@ -37,8 +37,13 @@ from utils import (
     rename_remote_entry
 )
 
+
 api_rt: APIRouter = APIRouter(prefix="/api")
+"""Основной роутер API SSH-сервиса."""
+
+
 files_rt: APIRouter = APIRouter(prefix="/files")
+"""Роутер для работы с файлами на удалённых серверах."""
 
 
 api_rt.include_router(files_rt)
@@ -342,7 +347,21 @@ async def create_file_endpoint(
     data: CreateFileRequest,
     ssh_manager: SSHManager = Depends(get_ssh_manager),
 ):
-    """Создаёт файл или директорию на удалённом сервере."""
+    """
+    Создаёт файл или директорию на удалённом сервере.
+
+    Args:
+        data (CreateFileRequest): Данные для создания файла или директории.
+        ssh_manager (SSHManager): Менеджер SSH-сессий.
+
+    Returns:
+        JSONResponse: Информация о созданном файле или директории.
+
+    Raises:
+        HTTPException:
+            - 401: SSH-сессия не найдена.
+            - 400: Не удалось создать файл или директорию.
+    """
 
     session = ssh_manager.get(data.session_id)
 
@@ -386,7 +405,21 @@ async def rename_file_endpoint(
     data: RenameFileRequest,
     ssh_manager: SSHManager = Depends(get_ssh_manager),
 ):
-    """Переименовывает файл или директорию на удалённом сервере."""
+    """
+    Переименовывает файл или директорию на удалённом сервере.
+
+    Args:
+        data (RenameFileRequest): Данные для переименования файла или директории.
+        ssh_manager (SSHManager): Менеджер SSH-сессий.
+
+    Returns:
+        JSONResponse: Информация о переименованном файле или директории.
+
+    Raises:
+        HTTPException:
+            - 401: SSH-сессия не найдена.
+            - 400: Передано некорректное имя или операция переименования завершилась ошибкой.
+    """
 
     session = ssh_manager.get(data.session_id)
 
@@ -435,3 +468,7 @@ async def rename_file_endpoint(
         "renamed": True,
     })
 
+
+__all__: list[str] = [
+    "api_rt"
+]

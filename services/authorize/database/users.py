@@ -89,6 +89,16 @@ class UsersManager:
         login: str,
         password: str
     ) -> bool:
+        """
+        Проверяет корректность пароля пользователя и при необходимости обновляет его хэш.
+
+        Args:
+            login (str): Логин пользователя.
+            password (str): Пароль для проверки.
+
+        Returns:
+            result (bool): `True`, если пароль корректен, иначе `False`.
+        """
         user = await self.get_user_by_login(login)
 
         if user is None:

@@ -170,6 +170,15 @@ class ServersManager:
         self,
         server_id: int
     ) -> ServerTable | None:
+        """
+        Получает информацию о сервере по его идентификатору.
+
+        Args:
+            server_id (int): Идентификатор сервера.
+
+        Returns:
+            result (ServerTable | None): Данные сервера или None в случае ошибки.
+        """
         try:
             stmt: Select = select(
                 ServerTable.id,
@@ -302,6 +311,20 @@ class ServersManager:
         cpu_cores: int,
         cpu_max_frequency: int
     ) -> bool:
+        """
+        Обновляет системную информацию о сервере.
+
+        Args:
+            server_id (int): Идентификатор сервера.
+            os (str): Операционная система сервера.
+            ram_total (int): Общий объем оперативной памяти в байтах.
+            disk_total (int): Общий объем дискового пространства в байтах.
+            cpu_cores (int): Количество ядер процессора.
+            cpu_max_frequency (int): Максимальная частота процессора в гигагерцах.
+
+        Returns:
+            result (bool): Результат обновления. В случае ошибки возвращает `False`.
+        """
         try:
             stmt: Update = update(
                 ServerTable

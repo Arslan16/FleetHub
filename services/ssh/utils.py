@@ -522,6 +522,20 @@ async def upload_file(
     file: UploadFile,
     remote_path: str,
 ) -> str:
+    """
+    Загружает файл на удалённый сервер через SFTP.
+
+    Args:
+        sftp (asyncssh.SFTPClient): SFTP-клиент для работы с удалённым сервером.
+        file (UploadFile): Загружаемый файл.
+        remote_path (str): Путь к директории на удалённом сервере.
+
+    Returns:
+        str: Полный путь к загруженному файлу на удалённом сервере.
+
+    Raises:
+        ValueError: Если имя загружаемого файла пустое.
+    """
     filename = posixpath.basename(file.filename or "")
 
     if not filename:
@@ -552,6 +566,17 @@ async def rename_remote_entry(
     path: str,
     name: str,
 ) -> str:
+    """
+    Переименовывает файл или директорию на удалённом сервере.
+
+    Args:
+        sftp (asyncssh.SFTPClient): SFTP-клиент для работы с удалённым сервером.
+        path (str): Текущий путь к файлу или директории.
+        name (str): Новое имя файла или директории.
+
+    Returns:
+        str: Новый путь к переименованному объекту.
+    """
     destination = posixpath.join(
         posixpath.dirname(path),
         name,

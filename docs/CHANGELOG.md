@@ -30,7 +30,6 @@
 23. В сервисе `ssh` в `utils` добавил функции `rename_remote_entry`
 24. В сервисе `ssh` в `schemas` добавил `CreateFileRequest`, `RenameFileRequest`
 25. В сервисе `frontend` в `src.pages.servers.singe.tabs.files` в `FilesToolBar` реализовал функции `onClickCreateFile` и `onClickcreateFolder`
-26. В сервисе `fleet` в `http_client` создал функицю `delete_agent` и в сервисе `agent-gateway` создал эндпоинт `/delete` соответственно для удаления агента при удалении сервера
 
 ### Changed
 

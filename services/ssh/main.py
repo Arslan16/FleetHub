@@ -5,16 +5,12 @@
 подключение middleware и API маршрутов.
 
 При запуске выполняется:
-    - проверка подключения к PostgreSQL;
-    - создание таблиц базы данных;
     - настройка middleware;
     - подключение API маршрутов.
 
 При завершении выполняется:
-    - закрытие активных сессий базы данных;
-    - освобождение подключения SQLAlchemy.
+    - щакрытие текущий ssh подключений
 """
-import debugpy
 import uvicorn
 
 from contextlib import asynccontextmanager
@@ -40,8 +36,6 @@ from logger import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    debugpy.listen(("0.0.0.0", 5678))
-
     yield
 
     await SSH_MANAGER.close_all()
