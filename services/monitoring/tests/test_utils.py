@@ -2,9 +2,6 @@ import asyncio
 import pytest
 import pytest_asyncio
 
-from collections.abc import Awaitable, Callable
-from unittest.mock import MagicMock
-
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 

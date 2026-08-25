@@ -12,7 +12,7 @@ export async function getFiles({
     path = "/",
 }: GetFilesParams): Promise<FilesResponse> {
     const response = await axios.post(
-        `${import.meta.env.VITE_SSH_SERVICE_URL}/files`,
+        `${import.meta.env.VITE_SSH_SERVICE_URL}/files/`, // слеш в конце адреса важен!
         {
             session_id: sessionId,
             path: path

@@ -7,6 +7,7 @@
 FastAPI-приложения с подменённым `SSHManager`, чтобы тесты не зависели
 от глобального состояния сервиса.
 """
+import contextlib
 import os
 import uuid
 
@@ -38,7 +39,8 @@ async def manager():
     """Изолированный `SSHManager` на время одного теста."""
     ssh_manager = SSHManager()
     yield ssh_manager
-    await ssh_manager.close_all()
+    with contextlib.suppress(Exception):
+        await ssh_manager.close_all()
 
 
 @pytest_asyncio.fixture(scope="function")

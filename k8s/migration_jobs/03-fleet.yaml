@@ -10,7 +10,7 @@ spec:
   template:
     spec:
       containers:
-        - name: migration
+        - name: fleet-alembic-migration
           image: fleethub/fleet:latest
           imagePullPolicy: Never
 

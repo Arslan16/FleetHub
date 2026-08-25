@@ -2,6 +2,8 @@ import asyncio
 import asyncssh
 import contextlib
 import posixpath
+import httpx
+
 from datetime import datetime, UTC
 
 from fastapi import (
@@ -12,10 +14,12 @@ from fastapi import (
     Depends,
     UploadFile,
     Form,
-    File
+    File,
+    status
 )
 from fastapi.responses import JSONResponse
-from dependencies import get_ssh_manager, authenticate_user
+from dependencies import get_ssh_manager, authenticate_user, get_ssh_credentials
+from http_client import HTTP
 from logger import logger
 from schemas import (
     FileEntry,
@@ -24,7 +28,8 @@ from schemas import (
     DownloadFileRequest,
     DeleteFileRequest,
     CreateFileRequest,
-    RenameFileRequest
+    RenameFileRequest,
+    SSHCredentials
 )
 from stat import S_ISDIR
 from ssh_manager import SSHManager
@@ -38,21 +43,38 @@ from utils import (
 )
 
 
-api_rt: APIRouter = APIRouter(prefix="/api")
+api_rt: APIRouter = APIRouter(prefix="/api", dependencies=[Depends(authenticate_user)])
 """Основной роутер API SSH-сервиса."""
 
 
-files_rt: APIRouter = APIRouter(prefix="/files", dependencies=[Depends(authenticate_user)])
+files_rt: APIRouter = APIRouter(prefix="/files")
 """Роутер для работы с файлами на удалённых серверах."""
 
 
 api_rt.include_router(files_rt)
 
 
+@api_rt.get("/public-key")
+async def pub_key_get_handler(
+    ssh_manager: SSHManager = Depends(get_ssh_manager)
+):
+    """
+    Возвращает публичный ключ для шифрования авторизационных данных ssh
+
+    Args:
+        ssh_manager (SSHManager): Реестр активных SSH-сессий.
+
+    Returns:
+        JSONResponse: Json с полем `key` который содержит публичный ключ
+    """
+    return JSONResponse({"key": ssh_manager.PUBLIC_KEY})
+
+
 @api_rt.websocket("/connect")
 async def connect_websocket(
     websocket: WebSocket,
-    ssh_manager: SSHManager = Depends(get_ssh_manager)
+    ssh_manager: SSHManager = Depends(get_ssh_manager),
+    credintails: SSHCredentials = Depends(get_ssh_credentials)
 ):
     """Открывает интерактивную SSH-сессию (терминал) через WebSocket.
 
@@ -64,15 +86,20 @@ async def connect_websocket(
         websocket (WebSocket): WebSocket-соединение с клиентом.
         ssh_manager (SSHManager): Реестр активных SSH-сессий.
     """
-    await websocket.accept()
-
     try:
-        config = await websocket.receive_json()
+        response: httpx.Response = await HTTP.check_server_ownership(credintails.id, websocket.cookies)
+        if not response.status_code == status.HTTP_200_OK:
+            await websocket.send_json({
+                "type": "closed"
+            })
+            await websocket.close()
+            return
+
         ssh_session = await ssh_manager.connect(
-            host=config["host"],
-            port=config.get("port", 22),
-            username=config["username"],
-            password=config["password"],
+            host=credintails.host,
+            port=credintails.port,
+            username=credintails.username,
+            password=credintails.password,
         )
         process = await ssh_session.connection.create_process(
             term_type="xterm",

@@ -25,3 +25,6 @@ uv.lock
 # Container with Ubuntu to test SSH
 ubuntu
 
+# Keys
+*.pem
+*.key

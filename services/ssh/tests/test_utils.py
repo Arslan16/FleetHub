@@ -133,8 +133,8 @@ async def test_ssh_to_websocket_streams_output_until_empty_chunk():
     websocket.send_json = AsyncMock()
 
     await ssh_to_websocket(websocket, process)
-
-    assert websocket.send_json.await_count == 2
+    await_count: int = 2
+    assert websocket.send_json.await_count == await_count
     websocket.send_json.assert_any_await({"type": "output", "data": "hello"})
     websocket.send_json.assert_any_await({"type": "output", "data": "world"})
 
@@ -290,14 +290,13 @@ async def test_add_directory_to_zip_broken_entry_raises_attribute_error(
 
     monkeypatch.setattr(utils, "add_file_to_zip", failing_add_file)
 
-    with pytest.raises(AttributeError):
-        with zipfile.ZipFile(tmp_path / "broken.zip", "w") as archive:
-            await utils.add_directory_to_zip(
-                sftp=sftp,
-                archive=archive,
-                remote_path=remote_dir,
-                archive_path="download",
-            )
+    with pytest.raises(AttributeError), zipfile.ZipFile(tmp_path / "broken.zip", "w") as archive:
+        await utils.add_directory_to_zip(
+            sftp=sftp,
+            archive=archive,
+            remote_path=remote_dir,
+            archive_path="download",
+        )
 
 
 def test_create_temp_zip_creates_empty_file():

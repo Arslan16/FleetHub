@@ -8,6 +8,10 @@ import { Terminal as XTerm } from "xterm";
 import { FitAddon } from "xterm-addon-fit";
 
 import "xterm/css/xterm.css";
+import { createTerminal } from "./Xterm";
+import { createSocket } from "./Socket";
+
+import { useServer } from "../../../../../context/ServerContext";
 
 interface ConnectionProps {
     setSessionId: (arg0: string) => void
@@ -20,11 +24,6 @@ interface ConnectionProps {
     cols?: number;
 }
 
-interface TerminalMessage {
-    type: "output" | "error" | "connected" | "closed";
-    session_id?: string
-    data?: string;
-}
 
 function Connection({
     setSessionId,
@@ -35,29 +34,20 @@ function Connection({
     rows = 24,
     cols = 80,
 }: ConnectionProps) {
-    const terminalElementRef =
-        useRef<HTMLDivElement | null>(null);
-
-    const terminalContainerRef =
-        useRef<HTMLDivElement | null>(null);
-
-    const terminalRef =
-        useRef<XTerm | null>(null);
-
-    const fitAddonRef =
-        useRef<FitAddon | null>(null);
-
-    const socketRef =
-        useRef<WebSocket | null>(null);
-
+    const {server} = useServer()
+    const terminalElementRef = useRef<HTMLDivElement | null>(null);
+    const terminalContainerRef = useRef<HTMLDivElement | null>(null);
+    const terminalRef = useRef<XTerm | null>(null);
+    const fitAddonRef = useRef<FitAddon | null>(null);
+    const socketRef = useRef<WebSocket | null>(null);
     const lastSizeRef = useRef({
         cols: 0,
         rows: 0,
     });
 
-    const resizeTimeoutRef =
-        useRef<number | null>(null);
-
+    const resizeTimeoutRef = useRef<number | null>(null);
+    if (server == null) return;
+    
     const sendResize = useCallback(() => {
         const terminal = terminalRef.current;
         const socket = socketRef.current;
@@ -94,6 +84,7 @@ function Connection({
         );
     }, []);
 
+
     useEffect(() => {
         const element =
             terminalElementRef.current;
@@ -105,51 +96,7 @@ function Connection({
             return;
         }
 
-        const terminal = new XTerm({
-            cursorBlink: true,
-            convertEol: true,
-
-            cols,
-            rows,
-
-            fontFamily:
-                '"JetBrains Mono", ui-monospace, monospace',
-
-            fontSize: 13,
-
-            lineHeight: 1.25,
-
-            cursorStyle: "bar",
-
-            theme: {
-                background: "#0b0d12",
-                foreground: "#d4d4d8",
-
-                cursor: "#e3b567",
-                cursorAccent: "#0b0d12",
-
-                selectionBackground:
-                    "rgba(227, 181, 103, 0.22)",
-
-                black: "#07080b",
-                red: "#f2596b",
-                green: "#34d399",
-                yellow: "#f0b429",
-                blue: "#4fb8e8",
-                magenta: "#c084fc",
-                cyan: "#67e8f9",
-                white: "#e4e4e7",
-
-                brightBlack: "#52525b",
-                brightRed: "#fb7185",
-                brightGreen: "#6ee7b7",
-                brightYellow: "#facc15",
-                brightBlue: "#7dd3fc",
-                brightMagenta: "#d8b4fe",
-                brightCyan: "#a5f3fc",
-                brightWhite: "#fafafa",
-            },
-        });
+        let terminal = createTerminal(cols, rows)
 
         const fitAddon = new FitAddon();
 
@@ -159,131 +106,64 @@ function Connection({
         terminalRef.current = terminal;
         fitAddonRef.current = fitAddon;
 
-        const socket = new WebSocket(
-            `${import.meta.env.VITE_SSH_SERVICE_URL}/connect`,
-        );
-
-        socketRef.current = socket;
-
-        socket.addEventListener(
-            "open",
-            () => {
-                socket.send(
-                    JSON.stringify({
-                        host,
-                        port,
-                        username,
-                        password,
-                    }),
-                );
-
-                requestAnimationFrame(() => {
-                    fitAddon.fit();
-                    sendResize();
-                });
-            },
-        );
-
-        socket.addEventListener(
-            "message",
-            (event) => {
-                try {
-                    const message =
-                        JSON.parse(
-                            event.data,
-                        ) as TerminalMessage;
-
-                    switch (message.type) {
-                        case "output":
-                            if (message.data) {
-                                terminal.write(
-                                    message.data,
-                                );
-                            }
-                            break;
-
-                        case "error":
-                            if (message.data) {
-                                terminal.write(
-                                    `\r\n\x1b[31m${message.data}\x1b[0m\r\n`,
-                                );
-                            }
-                            break;
-
-                        case "connected":
-                            if (message.session_id != null) setSessionId(message.session_id)
-                            terminal.write(
-                                "\x1b[90mConnected.\x1b[0m\r\n",
-                            );
-                            break;
-
-                        case "closed":
-                            terminal.write(
-                                "\r\n\x1b[90mConnection closed.\x1b[0m\r\n",
-                            );
-                            break;
-                    }
-                } catch {
-                    terminal.write(event.data);
-                }
-            },
-        );
-
-        socket.addEventListener(
-            "close",
-            () => {
-                terminal.write(
-                    "\r\n\x1b[90mConnection closed.\x1b[0m\r\n",
-                );
-            },
-        );
-
-        socket.addEventListener(
-            "error",
-            () => {
-                terminal.write(
-                    "\r\n\x1b[31mConnection error.\x1b[0m\r\n",
-                );
-            },
-        );
-
-        const dataDisposable =
-            terminal.onData((data) => {
-                if (
-                    socket.readyState !==
-                    WebSocket.OPEN
-                ) {
-                    return;
-                }
-
-                socket.send(
-                    JSON.stringify({
-                        type: "input",
-                        data,
-                    }),
-                );
+        function onOpen(){
+            requestAnimationFrame(() => {
+                fitAddon.fit();
+                sendResize();
             });
+        }
 
-        return () => {
-            if (
-                resizeTimeoutRef.current !==
-                null
-            ) {
-                window.clearTimeout(
-                    resizeTimeoutRef.current,
-                );
+        createSocket(
+            server.static.id,
+            host,
+            port,
+            username,
+            terminal,
+            onOpen,
+            setSessionId,
+            password,
+        ).then((socket) => {
+            if (socket == null) {
+                return
             }
+            const dataDisposable =
+                terminal.onData((data) => {
+                    if (
+                        socket.readyState !==
+                        WebSocket.OPEN
+                    ) {
+                        return;
+                    }
 
-            // observer.disconnect();
-            dataDisposable.dispose();
+                    socket.send(
+                        JSON.stringify({
+                            type: "input",
+                            data,
+                        }),
+                    );
+                });
 
-            socket.close();
-            terminal.dispose();
+            return () => {
+                if (
+                    resizeTimeoutRef.current !==
+                    null
+                ) {
+                    window.clearTimeout(
+                        resizeTimeoutRef.current,
+                    );
+                }
 
-            socketRef.current = null;
-            terminalRef.current = null;
-            fitAddonRef.current = null;
-        };
+                // observer.disconnect();
+                dataDisposable.dispose();
+
+                socket.close();
+                terminal.dispose();
+
+                socketRef.current = null;
+                terminalRef.current = null;
+                fitAddonRef.current = null;
+            };
+        });
     }, [
         host,
         port,

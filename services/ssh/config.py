@@ -49,6 +49,9 @@ LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
 AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
 "Адрес сервиса авторизации для провекри jwt"
 
+FLEET_SERVICE_URL: str = os.getenv("FLEET_SERVICE_URL")
+"Адрес сервиса серверов"
+
 SSH_MANAGER: SSHManager = SSHManager()
 "Глобальный SSH менеджер. Хранит и управляет соединениями ssh"
 

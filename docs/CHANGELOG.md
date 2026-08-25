@@ -1,6 +1,29 @@
 # FleetHub ChangeLog
 ---
 
+## 1.0.1 - 2026-08-25 (17:06)
+
+### Added
+
+1. В `skaffold.yaml` добавил хук на добавление tls сертификата в namespace
+2. В `k8s/ingress.yaml` добавил секцию `tls` - теперь все сервисы работают на `https` с локально созданным сертификатом через `mkcert`
+3. В `k8s/services/ssh/01-config.yaml` добавил переменную окружения `FLEET_SERVICE_URL`
+4. В сервисе `ssh` добавлен эндпоинт `/public-key`, который отдает публичный ключ для шифрования данных для подключения
+5. В сервисе `ssh` в `htt_client` добавил функцию `check_server_ownership`
+6. В сервисе `ssh` в `ssh_manager` добавлены функции `load_or_generate_encryption_keys`, `encrypt_credentials`, `decrypt_credentials` для работы с шифрованием/дешифрованием авторизационных данных для подключения по ssh
+7. В сервисе `ssh` в `schemas` создана модель `SSHCredentials`
+
+### Changed
+
+1. В `k8s/migration_jobs` переименовал контейнеры с `migration` на имя джобы 
+2. В сервисе `ssh` в `api` зависимость `authenticate_user` теперь распространяется на все роуты, а не только на `/files/`
+3. В сервисе `ssh` эндпоинт `/connect` теперь дешифрует авторизационные данные, проверяет авторизацию пользователя, проверяет доступ пользователя к серверу, и только после всех проверок реализует подключение
+4. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal` декомпозирован компонент `Connection` - выделены отдельные функции - `createTerminal` в `XTerm.ts` и `createSocket` в `Socket.ts`
+5. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal.Socket` в  `createSocket` теперь `credentails` шифруются публичным ключом от бекенда (сервис `ssh`)
+6. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal` в `Authorize` теперь подставляется `ipv4` вместо `domain`
+
+---
+
 ## 1.0.0 - 2026-08-21 (23:30)
 
 ### Added

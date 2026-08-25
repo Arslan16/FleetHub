@@ -59,3 +59,17 @@ deploy:
                   -f k8s/migration_jobs/03-fleet.yaml \
                   -f k8s/migration_jobs/04-monitoring.yaml \
                   --ignore-not-found
+
+      after:
+        - host:
+            command:
+              - sh
+              - -c
+              - |
+                kubectl create secret tls fleethub-tls \
+                  -n fleethub \
+                  --cert=conf/fleethub.k8s.pem \
+                  --key=conf/fleethub.k8s-key.pem \
+                  --dry-run=client \
+                  -o yaml \
+                  | kubectl apply -f -

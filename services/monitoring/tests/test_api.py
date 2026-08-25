@@ -101,6 +101,6 @@ async def test_get_metrics(
 
     result = response.json()
 
-    assert len(result) == 2
+    total_metrics_count: int = 2
+    assert len(result) == total_metrics_count
     assert {metric["code"] for metric in result} == {"cpu", "ram"}
-

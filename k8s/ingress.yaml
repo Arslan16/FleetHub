@@ -11,6 +11,11 @@ metadata:
 spec:
   ingressClassName: nginx
 
+  tls:
+    - hosts:
+        - fleethub.k8s
+      secretName: fleethub-tls
+
   rules:
     - host: fleethub.k8s
 

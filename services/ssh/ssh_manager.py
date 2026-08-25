@@ -8,11 +8,19 @@ SSH-подключений (и производных от них SFTP-клие�
 
 import asyncio
 import asyncssh
+import base64
 import contextlib
+import json
 import uuid
 
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+from schemas import SSHCredentials
 
 
 @dataclass
@@ -113,6 +121,13 @@ class SSHManager:
     def __init__(self) -> None:
         """Инициализирует пустой реестр сессий."""
         self._sessions: dict[str, SSHSession] = {}
+        self.default_rsa_key_exponent: int = 65537
+        self.default_key_length: int = 3072
+        current_dir: Path = Path(__file__).resolve().parent
+        self.PUBLIC_KEY, self.PRIVATE_KEY = self.load_or_generate_encryption_keys(
+            private_key_file=f"{current_dir}/private.key",
+            public_key_file=f"{current_dir}/public.key"
+        )
 
     async def connect(
         self,
@@ -201,6 +216,145 @@ class SSHManager:
         while session_id in self._sessions:
             session_id = uuid.uuid4().hex
         return session_id
+
+    def load_or_generate_encryption_keys(
+        self,
+        private_key_file: str,
+        public_key_file: str,
+    ) -> tuple[str, rsa.RSAPrivateKey]:
+        """
+        Загружает существующую пару RSA-ключей или генерирует новую.
+
+        Args:
+            private_key_file: Путь к приватному ключу.
+            public_key_file: Путь к публичному ключу.
+
+        Returns:
+            Кортеж из публичного ключа в PEM-формате
+            и приватного RSA-ключа.
+        """
+        if (
+            Path(private_key_file).exists()
+            and Path(public_key_file).exists()
+        ):
+            with open(private_key_file, "rb") as file:
+                private_key = serialization.load_pem_private_key(
+                    file.read(),
+                    password=None,
+                )
+
+            with open(public_key_file, "rb") as file:
+                public_key = serialization.load_pem_public_key(
+                    file.read(),
+                )
+
+        else:
+            private_key = rsa.generate_private_key(
+                public_exponent=self.default_rsa_key_exponent,
+                key_size=self.default_key_length,
+            )
+
+            public_key = private_key.public_key()
+
+            with open(private_key_file, "wb") as file:
+                file.write(
+                    private_key.private_bytes(
+                        encoding=serialization.Encoding.PEM,
+                        format=serialization.PrivateFormat.PKCS8,
+                        encryption_algorithm=serialization.NoEncryption(),
+                    )
+                )
+
+            with open(public_key_file, "wb") as file:
+                file.write(
+                    public_key.public_bytes(
+                        encoding=serialization.Encoding.PEM,
+                        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+                    )
+                )
+
+        public_key_pem = public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("utf-8")
+
+        return public_key_pem, private_key
+
+    def encrypt_credentials(
+        self,
+        credentials: dict[str, Any],
+    ) -> str:
+        """
+        Шифрует credentials публичным RSA-ключом SSH-сервиса.
+
+        Args:
+            credentials: Данные для подключения к SSH-серверу.
+
+        Returns:
+            Base64-строка с зашифрованными credentials.
+        """
+        public_key = serialization.load_pem_public_key(
+            self.PUBLIC_KEY.encode("utf-8"),
+        )
+
+        encrypted_data = public_key.encrypt(
+            json.dumps(credentials).encode("utf-8"),
+            padding.OAEP(
+                mgf=padding.MGF1(
+                    algorithm=hashes.SHA256(),
+                ),
+                algorithm=hashes.SHA256(),
+                label=None,
+            ),
+        )
+
+        return base64.b64encode(encrypted_data).decode("utf-8")
+
+    def decrypt_credentials(
+        self,
+        encrypted_credentials: str,
+    ) -> SSHCredentials:
+        """
+        Расшифровывает credentials сервера, зашифрованные
+        публичным RSA-ключом SSH-сервиса.
+
+        Args:
+            encrypted_credentials: Credentials в формате
+                base64-строки, зашифрованные публичным ключом.
+
+        Returns:
+            Расшифрованные credentials.
+
+        Raises:
+            ValueError: Если данные невозможно расшифровать
+                или они имеют некорректный формат.
+        """
+        try:
+            encrypted_data = base64.b64decode(
+                encrypted_credentials,
+            )
+
+            decrypted_data = self.PRIVATE_KEY.decrypt(
+                encrypted_data,
+                padding.OAEP(
+                    mgf=padding.MGF1(
+                        algorithm=hashes.SHA256(),
+                    ),
+                    algorithm=hashes.SHA256(),
+                    label=None,
+                ),
+            )
+
+            return SSHCredentials.model_validate_json(decrypted_data.decode("utf-8"))
+
+        except (
+            ValueError,
+            TypeError,
+            json.JSONDecodeError,
+        ) as exc:
+            raise ValueError(
+                "Invalid encrypted credentials",
+            ) from exc
 
 
 __all__: list[str] = [

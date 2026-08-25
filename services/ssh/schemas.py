@@ -143,6 +143,25 @@ class RenameFileRequest(BaseModel):
     """Новое имя файла или директории."""
 
 
+class SSHCredentials(BaseModel):
+    """Учётные данные для подключения к удалённому SSH-серверу."""
+
+    id: int
+    """Идентификатор сервера."""
+
+    host: str
+    """Адрес удалённого SSH-сервера."""
+
+    port: int = 22
+    """Порт SSH-сервера."""
+
+    username: str
+    """Имя пользователя для аутентификации на SSH-сервере."""
+
+    password: str
+    """Пароль пользователя для аутентификации на SSH-сервере."""
+
+
 __all__: list[str] = [
     "FileEntry",
     "FilesResponse",
@@ -150,5 +169,6 @@ __all__: list[str] = [
     "DownloadFileRequest",
     "DeleteFileRequest",
     "CreateFileRequest",
-    "RenameFileRequest"
+    "RenameFileRequest",
+    "SSHCredentials"
 ]

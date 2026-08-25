@@ -1,5 +1,4 @@
 import pytest
-import pytest_asyncio
 import httpx
 
 from fastapi import HTTPException
@@ -11,8 +10,6 @@ from database import UsersManager
 from dependencies import authenticate_user, get_users_manager
 from models import Table
 from schemas import UserContext
-
-from .factories import test_engine, test_async_sessionmaker
 
 
 @pytest.mark.asyncio

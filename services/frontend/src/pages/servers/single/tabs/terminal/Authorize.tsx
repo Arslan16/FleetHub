@@ -27,7 +27,7 @@ function ConnectionAuthorize({
             return;
         }
 
-        setHost(server.editable.domain);
+        setHost(server.editable.ipv4);
     }, [server]);
     function handleConnect() {
         if (!host || !username || !password || !port) {

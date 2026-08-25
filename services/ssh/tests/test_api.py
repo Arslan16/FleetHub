@@ -14,18 +14,29 @@ import asyncssh
 import pytest
 
 from hypothesis import given, settings
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from starlette import status
 
-from main import app
+from config import SSH_MANAGER
 from dependencies import authenticate_user
+from http_client import HTTP
+from main import app
 from schemas import UserContext
+
 
 from .factories import my_hypothesis_settings, name_factory
 
 
 async def fake_admin_user():
     return UserContext(id=1, role=UserContext.UserRoles.admin.value)
+
+
+async def fake_check_server_ownership_success(*args, **kwargs):
+    return Response(status.HTTP_200_OK)
+
+
+async def fake_check_server_ownership_fail(*args, **kwargs):
+    return Response(status.HTTP_403_FORBIDDEN)
 
 
 app.dependency_overrides[authenticate_user] = fake_admin_user
@@ -46,29 +57,91 @@ async def test_ssh_connection(ssh_connection_config):
     assert result.stdout.strip() == "hello"
 
 
-def test_connect_websocket_invalid_credentials(ws_client, ssh_connection_config):
-    bad_config = {**ssh_connection_config, "password": "definitely-wrong-password"}
+def test_connect_websocket_not_server_owner(
+    ws_client,
+    ssh_connection_config,
+    monkeypatch,
+):
+    monkeypatch.setattr(HTTP, "check_server_ownership", fake_check_server_ownership_fail)
 
-    with ws_client.websocket_connect("/api/connect") as ws:
-        ws.send_json(bad_config)
-        message = ws.receive_json()
-
-    assert message["type"] == "error"
-
-
-def test_connect_websocket_malformed_config(ws_client, ssh_connection_config):
-    """Пропущено обязательное поле config -> общий except Exception."""
-    broken_config = {
-        key: value
-        for key, value in ssh_connection_config.items()
-        if key != "username"
+    credentials = {
+        "id": 1,
+        **ssh_connection_config,
     }
 
     with ws_client.websocket_connect("/api/connect") as ws:
-        ws.send_json(broken_config)
+        ws.send_json({
+            "credentials": SSH_MANAGER.encrypt_credentials(credentials),
+        })
+
         message = ws.receive_json()
 
-    assert message["type"] == "error"
+    assert message["type"] == "closed"
+
+
+def test_connect_websocket_success(
+    ws_client,
+    ssh_connection_config,
+    monkeypatch,
+):
+    monkeypatch.setattr(HTTP, "check_server_ownership", fake_check_server_ownership_success)
+
+    credentials = {
+        "id": 1,
+        **ssh_connection_config,
+    }
+
+    with ws_client.websocket_connect("/api/connect") as ws:
+        ws.send_json({
+            "credentials": SSH_MANAGER.encrypt_credentials(credentials),
+        })
+
+        message = ws.receive_json()
+
+    assert message["type"] == "connected"
+    assert "session_id" in message
+
+
+def test_connect_websocket_invalid_credentials(
+    ws_client,
+    ssh_connection_config,
+    monkeypatch
+):
+    monkeypatch.setattr(HTTP, "check_server_ownership", fake_check_server_ownership_success)
+    with ws_client.websocket_connect("/api/connect") as ws:
+        ws.send_json({
+            "credentials": SSH_MANAGER.encrypt_credentials(
+                {
+                    "id": 1,
+                    **ssh_connection_config,
+                    "password": "definitely-wrong-password"
+                }
+            )
+        })
+        message = ws.receive_json()
+        assert message["type"] == "error"
+
+
+def test_connect_websocket_malformed_config(
+    ws_client,
+    ssh_connection_config,
+    monkeypatch
+):
+    """Пропущено обязательное поле config -> общий except Exception."""
+    monkeypatch.setattr(HTTP, "check_server_ownership", fake_check_server_ownership_success)
+    broken_config = {
+        "credentials": {
+            key: value
+            for key, value in ssh_connection_config.items()
+            if key != "username"
+        }
+    }
+    broken_config["credentials"]["id"] = 1
+    broken_config["credentials"] = SSH_MANAGER.encrypt_credentials(broken_config["credentials"])
+    with pytest.raises(ValueError) as exc, ws_client.websocket_connect("/api/connect") as ws:
+        ws.send_json(broken_config)
+
+    assert "Invalid encrypted credentials" in str(exc.value)
 
 
 # ----------------------------------------------------------------------- #
