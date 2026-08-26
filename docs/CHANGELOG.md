@@ -22,6 +22,10 @@
 5. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal.Socket` в  `createSocket` теперь `credentails` шифруются публичным ключом от бекенда (сервис `ssh`)
 6. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal` в `Authorize` теперь подставляется `ipv4` вместо `domain`
 
+### Fixed
+
+1. В сервисе `frontned` в `src.pages.servers.single.tabs.terminal` в компоненте `Connection` переписал логику определения размера терминала.
+
 ---
 
 ## 1.0.0 - 2026-08-21 (23:30)

@@ -62,7 +62,6 @@ function Connection({
 
         const cols = terminal.cols;
         const rows = terminal.rows;
-
         if (
             lastSizeRef.current.cols === cols &&
             lastSizeRef.current.rows === rows
@@ -126,8 +125,17 @@ function Connection({
             if (socket == null) {
                 return
             }
-            const dataDisposable =
-                terminal.onData((data) => {
+            socketRef.current = socket;
+            if (terminalContainerRef.current != null) {
+                const observer = new ResizeObserver(() => {
+                    requestAnimationFrame(() => {
+                        fitAddon.fit();
+                        sendResize();
+                    });
+                });
+                observer.observe(terminalContainerRef.current);
+            }
+            const dataDisposable = terminal.onData((data) => {
                     if (
                         socket.readyState !==
                         WebSocket.OPEN
@@ -168,9 +176,7 @@ function Connection({
         host,
         port,
         username,
-        password,
-        cols,
-        rows
+        password
     ]);
 
     return (
@@ -221,6 +227,7 @@ function Connection({
                         flex-1
                         overflow-auto
                         bg-[#0b0d12]
+                        p-3
                     "
                 >
                     <div
@@ -231,7 +238,6 @@ function Connection({
                             min-w-0
                             w-full
                             overflow-hidden
-                            p-3
                             text-left
                         "
                     />
