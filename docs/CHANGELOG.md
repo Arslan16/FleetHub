@@ -1,7 +1,7 @@
 # FleetHub ChangeLog
 ---
 
-## 1.0.1 - 2026-08-25 (17:06)
+## 1.0.1 - 2026-08-26 (18:06)
 
 ### Added
 
@@ -21,10 +21,17 @@
 4. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal` декомпозирован компонент `Connection` - выделены отдельные функции - `createTerminal` в `XTerm.ts` и `createSocket` в `Socket.ts`
 5. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal.Socket` в  `createSocket` теперь `credentails` шифруются публичным ключом от бекенда (сервис `ssh`)
 6. В сервисе `frontend` в `src.pages.servers.single.tabs.terminal` в `Authorize` теперь подставляется `ipv4` вместо `domain`
+7. В папке `docker/` актуализированы файлы `frontend.yaml`(Добавлен проброс порта `80`) и `ssh.yaml`(Добавлена переменная окружения `FLEET_SERVICE_URL`) 
+8. В папке `conf/` актуализирован `nginx/nginx.conf` для работы по `https` с сертификатами от `mkcert` на порту `443 ssl` вместо `80`
+9. В `docs/SYSTEM_REQUIREMENTS.md` добавлен блок про создание собственных сертификатов через `mkcert`
 
 ### Fixed
 
 1. В сервисе `frontned` в `src.pages.servers.single.tabs.terminal` в компоненте `Connection` переписал логику определения размера терминала.
+
+### Deleted
+
+1. В сервисе `frontend` удален файл `Dockerfile.development`
 
 ---
 

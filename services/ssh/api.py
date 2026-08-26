@@ -88,7 +88,7 @@ async def connect_websocket(
     """
     try:
         response: httpx.Response = await HTTP.check_server_ownership(credintails.id, websocket.cookies)
-        if not response.status_code == status.HTTP_200_OK:
+        if response.status_code != status.HTTP_200_OK:
             await websocket.send_json({
                 "type": "closed"
             })

@@ -3,7 +3,6 @@ services:
     image: fleethub/frontend:dev
     build:
       context: ../../services/frontend
-      dockerfile: Dockerfile.development
 
     container_name: frontend
     depends_on:
@@ -12,6 +11,7 @@ services:
       - CHOKIDAR_USEPOLLING=true
     ports:
       - "5173:5173"
+      - "80:80"
     volumes:
       - ../../services/frontend:/app
       - /app/node_modules

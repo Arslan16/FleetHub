@@ -12,6 +12,7 @@ services:
       APP_HOST: ${SSH_APP_HOST}
       APP_PORT: ${SSH_APP_PORT}
       AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      FLEET_SERVICE_URL: http://fleet:${FLEET_APP_PORT}
       LOGSTASH_HOST: logstash_fleethub
       LOGSTASH_PORT: ${LOGSTASH_PORT}
     ports:
