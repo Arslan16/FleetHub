@@ -56,7 +56,7 @@
 
     **5.2** Node.js (`v22.22.1`) (Пакетный менеджер - `npm`) (Зависимости см. в `/services/frontend/package.json`)
     
-    **5.3** Go (`go1.26.0`) (Зависимости см в `/services/agent/go.mod`)
+    **5.3** Go (`go1.24.0`) (Зависимости см в `/services/agent/go.mod`)
 
 6. **Используемые сетевые порты**
 

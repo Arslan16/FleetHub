@@ -1,6 +1,34 @@
 # FleetHub ChangeLog
 ---
 
+## 1.0.2 - 2026-12-27 (22:17)
+
+### Added
+
+1. Добавил коллекцию запросов к API в новой папке `postman`
+2. В `Makefile` добавил таргеты `k8s-gen-secrets-yaml` для автоматического создания секретов `k8s` по их примерам (`example_secrets`)
+3. В `Makefile` добавил раздельные таргеты `tls-docker` и `tls-k8s` для генерации сертификатов под домены `fleethub.docker` и `fleethub.k8s` соответственно
+4. В `k8s/rabbitmq` добавил файл `example_secrets`
+5. Файл `uv.lock` добавлен к отслеживанию `git`
+
+### Changed
+
+1. В сервисе `authorize` в `utils` в функции `create_access_token` сделал передачу аргумента `expires_delta` обязательным
+2. Во всех `pyproject.toml` зафиксировал версии библиотек (Установил `==` вместо `>=`)
+3. В `skaffold.yaml` путь к сертификатам `fleethub.k8s` изменен с `conf/` на `conf/nginx/certs/`
+
+### Fixed
+
+1. В сервисе `authorize` в `api` в эндпоинте POST `/register` исправил назначение времени жизни jwt токена с минут на секунды
+2. В `docs/README.md` и `docs/SYSTEM_REQUIREMENTS.md` устранил расхождение версий `go` (Зафиксирована версия `1.24` как в `servies/agent/go.mod`)
+3. В `docker/elk.yaml` для `kibana` добавил переменные окружения `SERVER_BASEPATH: "/elk"` и `SERVER_REWRITEBASEPATH: "false"` для корректного открытия kibana при запуске через `docker`
+
+### Deleted
+
+1. В `docker/services/frontend.yaml` удалил проброс портов 5173 и 80. (Доступ к сервису стал регулировать только nginx)
+
+---
+
 ## 1.0.1 - 2026-08-26 (18:06)
 
 ### Added

@@ -63,7 +63,8 @@ async def login_post_hander(
                     "id": user.id,
                     "role": user.role,
                     "login": data.login
-                }
+                },
+                expires_delta=timedelta(seconds=JWT_EXP_TIME)
             )
             response = JSONResponse({"ok": True})
             response.set_cookie(
@@ -120,7 +121,7 @@ async def register_post_handler(
                 "role": UserContext.UserRoles.client.value,
                 "login": data.login
             },
-            timedelta(minutes=JWT_EXP_TIME)
+            expires_delta=timedelta(seconds=JWT_EXP_TIME)
         )
         response = JSONResponse({"ok": True})
         response.set_cookie(
