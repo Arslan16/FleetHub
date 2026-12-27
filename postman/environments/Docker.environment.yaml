@@ -1,0 +1,8 @@
+name: Docker
+values:
+  - key: base_url
+    value: 'https://fleethub.docker'
+  - key: login
+    value: ''
+  - key: password
+    value: ''

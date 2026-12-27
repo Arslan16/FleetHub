@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: "{{base_url}}/elk/"
+method: GET
+order: 2000

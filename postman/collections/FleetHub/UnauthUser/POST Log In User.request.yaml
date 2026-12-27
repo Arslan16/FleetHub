@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/authorize/api/login"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "login": "{{login}}",
+        "password": "{{password}}"
+    }
+order: 4000

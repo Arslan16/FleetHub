@@ -1,0 +1,4 @@
+name: Kubernetes
+values:
+  - key: base_url
+    value: 'https://fleethub.k8s'
