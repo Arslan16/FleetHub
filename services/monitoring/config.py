@@ -1,15 +1,17 @@
 """
-Модуль конфигурации сервиса Agent Gateway.
+Модуль конфигурации сервиса Monitoring.
 
-Содержит централизованные настройки приложения, загружаемые из переменных
-окружения, а также инициализацию основных инфраструктурных компонентов.
+Содержит типизированную схему настроек приложения на основе pydantic-settings,
+загружаемую из переменных окружения и файла `.env`, а также инициализацию
+основных инфраструктурных компонентов.
 
 Модуль отвечает за:
+- валидацию и загрузку настроек из переменных окружения;
 - настройку подключения к PostgreSQL через SQLAlchemy Async Engine;
-- создание фабрики асинхронных сессий базы данных для FastAPI;
+- создание фабрик асинхронных сессий базы данных для FastAPI и RabbitMQ;
 - настройку параметров запуска FastAPI приложения;
 - инициализацию ограничения частоты запросов через SlowAPI;
-- настройку подключения к Redis;
+- настройку подключения к RabbitMQ;
 - конфигурацию взаимодействия с внешними сервисами;
 - настройку отправки логов в Logstash.
 
@@ -17,11 +19,15 @@
 использовать единый код приложения в различных окружениях:
 локальная разработка, Docker Compose и Kubernetes.
 """
-import os
 import json
 
+from functools import lru_cache
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     async_sessionmaker,
@@ -29,29 +35,103 @@ from sqlalchemy.ext.asyncio import (
 )
 
 
-PROJECT_NAME: str = "monitoring"
-"Имя проекта для создания веб путей (root_path)"
+class Settings(BaseSettings):
+    """
+    Схема настроек сервиса Monitoring.
 
-DB_HOST = os.getenv("DB_HOST")
-"Хост на котором находится база данных"
+    Значения читаются из переменных окружения (и файла `.env` в рабочей
+    директории). Обязательные поля должны быть заданы явно — при их
+    отсутствии или некорректном формате приложение завершится ошибкой
+    валидации сразу при старте.
 
-DB_PORT = os.getenv("DB_PORT")
-"Порт базы данных"
+    Attributes:
+        project_name (str): Имя сервиса (префикс root_path и поле service в логах).
+        db_host (str): Хост PostgreSQL.
+        db_port (int): Порт PostgreSQL.
+        db_name (str): Имя базы данных.
+        db_user (str): Пользователь базы данных.
+        db_password (SecretStr): Пароль базы данных.
+        host (str): Хост, на котором запускается FastAPI (env `APP_HOST`).
+        port (int): Порт, на котором запускается FastAPI (env `APP_PORT`).
+        logstash_host (str | None): Хост Logstash для отправки логов.
+        logstash_port (int): Порт Logstash.
+        rate_limit (str): Допустимая частота запросов к сервису.
+        authorize_service_url (str): Адрес сервиса авторизации.
+        fleet_service_url (str): Адрес сервиса Fleet.
+        rabbitmq_host (str): Хост RabbitMQ.
+        rabbitmq_port (int): Порт RabbitMQ.
+        rabbitmq_user (str): Пользователь RabbitMQ.
+        rabbitmq_password (SecretStr): Пароль RabbitMQ.
+        rabbitmq_metrics_queue (str): Наименование очереди метрик.
+    """
 
-DB_NAME = os.getenv("DB_NAME")
-"Имя базы данных"
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
 
-DB_USER = os.getenv("DB_USER")
-"Имя пользователя базы данных"
+    project_name: str = "monitoring"
 
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-"Пароль к базе данных"
+    db_host: str = Field(min_length=1)
+    db_port: int = Field(ge=1, le=65535)
+    db_name: str = Field(min_length=1)
+    db_user: str = Field(min_length=1)
+    db_password: SecretStr = Field(min_length=1)
 
-DATABASE_URL = f"postgresql+asyncpg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-"Собираемая из переменных окружения строка подключения к базе данных"
+    host: str = Field(default="localhost", validation_alias="APP_HOST")
+    port: int = Field(default=8001, ge=1, le=65535, validation_alias="APP_PORT")
+
+    logstash_host: str | None = None
+    logstash_port: int = Field(default=5000, ge=1, le=65535)
+
+    rate_limit: str = "1/1second"
+
+    authorize_service_url: str = Field(min_length=1)
+    fleet_service_url: str = Field(min_length=1)
+
+    rabbitmq_host: str = "localhost"
+    rabbitmq_port: int = Field(default=5672, ge=1, le=65535)
+    rabbitmq_user: str = Field(min_length=1)
+    rabbitmq_password: SecretStr = Field(min_length=1)
+    rabbitmq_metrics_queue: str = Field(min_length=1)
+
+    @property
+    def database_url(self) -> str:
+        """
+        Собирает строку подключения к PostgreSQL из полей настроек.
+
+        Returns:
+            str: DSN для асинхронного драйвера asyncpg.
+        """
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        ).render_as_string(hide_password=False)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """
+    Возвращает кэшированный экземпляр настроек.
+
+    Returns:
+        Settings: Валидированный объект настроек сервиса.
+    """
+    return Settings()
+
+
+settings: Settings = get_settings()
+"""Единственный экземпляр настроек сервиса Monitoring"""
+
 
 ASYNC_ENGINE: AsyncEngine = create_async_engine(
-    url=DATABASE_URL,
+    url=settings.database_url,
     pool_pre_ping=True,
     future=True,
     json_serializer=lambda obj: json.dumps(obj, ensure_ascii=False)
@@ -64,42 +144,16 @@ FASTAPI_ASYNC_SESSIONMAKER = async_sessionmaker(ASYNC_ENGINE, expire_on_commit=F
 RABBITMQ_ASYNC_SESSIONMAKER = async_sessionmaker(ASYNC_ENGINE, expire_on_commit=False)
 "Специализированная для RMQ асинхронная фабрика сессий БД. При вызове создает сессию"
 
-HOST: str = os.getenv("APP_HOST", "localhost")
-"Хост на котором будет запускаться FastAPI, по умолчанию 'localhost'"
-
-PORT: int = int(os.getenv("APP_PORT", "8001"))
-"Порт на котором будет запускаться FastAPI, по умолчанию 8001"
-
 limiter: Limiter = Limiter(key_func=get_remote_address)
 """Ограничитель запросов для FastAPI для предотварщения спама и флуда"""
 
-RATE_LIMIT: str = "1/1second"
-"Допустимая частота запросов к сервисам"
-
-LOGSTASH_HOST: str = os.getenv("LOGSTASH_HOST")
-"Хост (контейнер) в котором запущен logstash для отправки логов"
-
-LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
-"Пор на котором котором запущен logstash для отправки логов"
-
-AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
-"Адрес сервиса авторизации для провекри jwt"
-
-FLEET_SERVICE_URL: str = os.getenv("FLEET_SERVICE_URL")
-"Адрес сервиса серверов для проверки принадлежности серверов"
-
 
 __all__: list[str] = [
-    "PROJECT_NAME",
-    "DATABASE_URL",
+    "Settings",
+    "get_settings",
+    "settings",
     "ASYNC_ENGINE",
     "FASTAPI_ASYNC_SESSIONMAKER",
     "RABBITMQ_ASYNC_SESSIONMAKER",
-    "HOST",
-    "PORT",
-    "limiter",
-    "RATE_LIMIT",
-    "LOGSTASH_HOST",
-    "LOGSTASH_PORT",
-    "AUTHORIZE_SERVICE_URL"
+    "limiter"
 ]

@@ -1,7 +1,7 @@
 from datetime import timedelta
 from fastapi import Request
 
-from config import JWT_EXP_TIME
+from config import settings
 from dependencies import get_current_user
 from schemas import UserContext
 
@@ -17,7 +17,7 @@ def test_get_current_user_success():
             "role": "admin",
             "login": "arslan"
         },
-        expires_delta=timedelta(seconds=JWT_EXP_TIME)
+        expires_delta=timedelta(seconds=settings.jwt_exp_time)
     )
     headers = []
     payload = {"access_token": token}

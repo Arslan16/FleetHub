@@ -26,10 +26,8 @@ from slowapi.errors import RateLimitExceeded
 from api import api_rt
 from config import (
     SSH_MANAGER,
-    PROJECT_NAME,
-    HOST,
-    PORT,
-    limiter
+    limiter,
+    settings
 )
 from logger import logger
 
@@ -43,7 +41,7 @@ async def lifespan(app: FastAPI):
 
 app: FastAPI = FastAPI(
     lifespan=lifespan,
-    root_path=f"/{PROJECT_NAME}"
+    root_path=f"/{settings.project_name}"
 )
 "Главное приложений FastAPI"
 
@@ -93,4 +91,4 @@ app.include_router(api_rt) # prefix "/api"
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host=HOST, port=int(PORT))
+    uvicorn.run(app, host=settings.host, port=settings.port)

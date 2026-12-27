@@ -9,7 +9,7 @@ import httpx
 
 from fastapi import HTTPException, status
 
-from config import AUTHORIZE_SERVICE_URL, AGENT_GATEWAY_SERVICE_URL
+from config import settings
 from logger import logger
 
 
@@ -109,7 +109,7 @@ class HTTPClient:
 
 
 HTTP: HTTPClient = HTTPClient(
-    auth_service_url=AUTHORIZE_SERVICE_URL,
-    agent_gateway_service_url=AGENT_GATEWAY_SERVICE_URL
+    auth_service_url=settings.authorize_service_url,
+    agent_gateway_service_url=settings.agent_gateway_service_url
 )
 "Глобальный HTTP-клиент, который используется для запросов в другие сервисы"

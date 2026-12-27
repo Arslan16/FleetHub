@@ -37,6 +37,7 @@ services:
       DB_NAME: ${AUTHORIZE_DB_NAME}
       DB_USER: ${AUTHORIZE_DB_USER}
       DB_PASSWORD: ${AUTHORIZE_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
     networks:
       - backend
 

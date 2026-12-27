@@ -9,7 +9,7 @@ import httpx
 
 from fastapi import HTTPException, status
 
-from config import AUTHORIZE_SERVICE_URL, FLEET_SERVICE_URL
+from config import settings
 
 
 class HTTPClient:
@@ -106,8 +106,8 @@ class HTTPClient:
 
 
 HTTP: HTTPClient = HTTPClient(
-    auth_service_url=AUTHORIZE_SERVICE_URL,
-    fleet_service_url=FLEET_SERVICE_URL
+    auth_service_url=settings.authorize_service_url,
+    fleet_service_url=settings.fleet_service_url
 )
 "Глобальный HTTP-клиент, который используется для запросов в другие сервисы"
 

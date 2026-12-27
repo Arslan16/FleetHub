@@ -18,7 +18,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from fastapi.exceptions import HTTPException
 
-from config import JWT_SECRET
+from config import settings
 from logger import logger
 
 
@@ -37,7 +37,7 @@ def create_access_token(
     expire = datetime.now() + expires_delta
     to_encode.update({"exp": int(expire.timestamp())})
     jwt_obj = jwt.JWT()
-    jwk_obj = jwt.jwk.OctetJWK(JWT_SECRET.encode())
+    jwk_obj = jwt.jwk.OctetJWK(settings.jwt_secret.get_secret_value().encode())
     return jwt_obj.encode(to_encode, jwk_obj, alg="HS256")
 
 
@@ -57,7 +57,7 @@ def decode_access_token(token: str):
     try:
         # Декодируем токен с использованием того же секрета
         jwt_obj = jwt.JWT()
-        jwk_obj = jwt.jwk.OctetJWK(JWT_SECRET.encode())
+        jwk_obj = jwt.jwk.OctetJWK(settings.jwt_secret.get_secret_value().encode())
         payload = jwt_obj.decode(token, jwk_obj, algorithms=["HS256"])
 
         # Проверяем expiration time

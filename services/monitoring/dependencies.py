@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import (
     FASTAPI_ASYNC_SESSIONMAKER,
-    AUTHORIZE_SERVICE_URL
+    settings
 )
 from database import MetricsManager, UsersManager
 from logger import logger
@@ -76,7 +76,7 @@ async def authenticate_user(request: Request) -> UserContext:
     Returns:
         context (UserContext): Информация о пользователе
     """
-    auth_service_url = f"{AUTHORIZE_SERVICE_URL}/api/check"
+    auth_service_url = f"{settings.authorize_service_url}/api/check"
 
     async with httpx.AsyncClient() as client:
         try:

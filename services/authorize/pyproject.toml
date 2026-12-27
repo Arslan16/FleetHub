@@ -10,6 +10,7 @@ dependencies = [
     "httpx==0.28.1",
     "jwt==1.4.0",
     "loguru==0.7.3",
+    "pydantic-settings==2.16.4",
     "slowapi==0.1.10",
     "sqlalchemy[asyncio]==2.0.51",
     "uvicorn==0.51.0",

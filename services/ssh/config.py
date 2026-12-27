@@ -1,69 +1,99 @@
 """
-Модуль конфигурации сервиса ssh.
+Модуль конфигурации сервиса SSH.
 
-Содержит централизованные настройки приложения, загружаемые из переменных
-окружения, а также инициализацию основных инфраструктурных компонентов.
+Содержит типизированную схему настроек приложения на основе pydantic-settings,
+загружаемую из переменных окружения и файла `.env`, а также инициализацию
+основных инфраструктурных компонентов.
 
 Модуль отвечает за:
-- настройку подключения к PostgreSQL через SQLAlchemy Async Engine;
-- создание фабрики асинхронных сессий базы данных для FastAPI;
+- валидацию и загрузку настроек из переменных окружения;
 - настройку параметров запуска FastAPI приложения;
 - инициализацию ограничения частоты запросов через SlowAPI;
-- настройку подключения к Redis;
 - конфигурацию взаимодействия с внешними сервисами;
-- настройку отправки логов в Logstash.
+- настройку отправки логов в Logstash;
+- создание глобального SSH менеджера.
 
 Конфигурация сервиса выполняется через переменные окружения, что позволяет
 использовать единый код приложения в различных окружениях:
 локальная разработка, Docker Compose и Kubernetes.
 """
-import os
+from functools import lru_cache
 
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from ssh_manager import SSHManager
 
 
-PROJECT_NAME: str = "ssh"
-"Имя проекта для создания веб путей (root_path)"
+class Settings(BaseSettings):
+    """
+    Схема настроек сервиса SSH.
 
-HOST: str = os.getenv("APP_HOST", "localhost")
-"Хост на котором будет запускаться FastAPI, по умолчанию 'localhost'"
+    Значения читаются из переменных окружения (и файла `.env` в рабочей
+    директории). Обязательные поля должны быть заданы явно — при их
+    отсутствии или некорректном формате приложение завершится ошибкой
+    валидации сразу при старте.
 
-PORT: int = int(os.getenv("APP_PORT", "8001"))
-"Порт на котором будет запускаться FastAPI, по умолчанию 8001"
+    Attributes:
+        project_name (str): Имя сервиса (префикс root_path и поле service в логах).
+        host (str): Хост, на котором запускается FastAPI (env `APP_HOST`).
+        port (int): Порт, на котором запускается FastAPI (env `APP_PORT`).
+        logstash_host (str | None): Хост Logstash для отправки логов.
+        logstash_port (int): Порт Logstash.
+        rate_limit (str): Допустимая частота запросов к сервису.
+        authorize_service_url (str): Адрес сервиса авторизации.
+        fleet_service_url (str): Адрес сервиса Fleet.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    project_name: str = "ssh"
+
+    host: str = Field(default="localhost", validation_alias="APP_HOST")
+    port: int = Field(default=8001, ge=1, le=65535, validation_alias="APP_PORT")
+
+    logstash_host: str | None = None
+    logstash_port: int = Field(default=5000, ge=1, le=65535)
+
+    rate_limit: str = "1/1second"
+
+    authorize_service_url: str = Field(min_length=1)
+    fleet_service_url: str = Field(min_length=1)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """
+    Возвращает кэшированный экземпляр настроек.
+
+    Returns:
+        Settings: Валидированный объект настроек сервиса.
+    """
+    return Settings()
+
+
+settings: Settings = get_settings()
+"""Единственный экземпляр настроек сервиса SSH"""
+
 
 limiter: Limiter = Limiter(key_func=get_remote_address)
 """Ограничитель запросов для FastAPI для предотварщения спама и флуда"""
-
-RATE_LIMIT: str = "1/1second"
-"Допустимая частота запросов к сервисам"
-
-LOGSTASH_HOST: str = os.getenv("LOGSTASH_HOST")
-"Хост (контейнер) в котором запущен logstash для отправки логов"
-
-LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
-"Пор на котором котором запущен logstash для отправки логов"
-
-AUTHORIZE_SERVICE_URL: str = os.getenv("AUTHORIZE_SERVICE_URL")
-"Адрес сервиса авторизации для провекри jwt"
-
-FLEET_SERVICE_URL: str = os.getenv("FLEET_SERVICE_URL")
-"Адрес сервиса серверов"
 
 SSH_MANAGER: SSHManager = SSHManager()
 "Глобальный SSH менеджер. Хранит и управляет соединениями ssh"
 
 
 __all__: list[str] = [
-    "PROJECT_NAME",
-    "HOST",
-    "PORT",
+    "Settings",
+    "get_settings",
+    "settings",
     "limiter",
-    "RATE_LIMIT",
-    "LOGSTASH_HOST",
-    "LOGSTASH_PORT",
-    "AUTHORIZE_SERVICE_URL",
     "SSH_MANAGER"
 ]

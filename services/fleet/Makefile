@@ -9,6 +9,10 @@ DB_NAME = fleet_test_database
 DB_USER = postgres
 DB_PASSWORD = postgres
 
+AUTHORIZE_SERVICE_URL = http://authorize:8201
+AGENT_GATEWAY_SERVICE_URL = http://agent-gateway:8301
+AGENT_GATEWAY_SHARED_SECRET = test_shared_secret
+
 
 tests: stop-containers test-db
 	@echo "Запускаем unit-тесты fleet..."
@@ -17,6 +21,9 @@ tests: stop-containers test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	AGENT_GATEWAY_SERVICE_URL=$(AGENT_GATEWAY_SERVICE_URL) \
+	AGENT_GATEWAY_SHARED_SECRET=$(AGENT_GATEWAY_SHARED_SECRET) \
 	PYTHONPATH=. \
 	pytest -v -s --cov=. --cov-report=term-missing --cov-fail-under=90 ./tests
 	$(MAKE) stop-containers
@@ -44,6 +51,9 @@ migration: stop-containers test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	AGENT_GATEWAY_SERVICE_URL=$(AGENT_GATEWAY_SERVICE_URL) \
+	AGENT_GATEWAY_SHARED_SECRET=$(AGENT_GATEWAY_SHARED_SECRET) \
 		uv run --active alembic upgrade head
 	@echo "Генерируем миграцию: $(m)"
 	DB_HOST=$(DB_HOST) \
@@ -51,6 +61,9 @@ migration: stop-containers test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	AGENT_GATEWAY_SERVICE_URL=$(AGENT_GATEWAY_SERVICE_URL) \
+	AGENT_GATEWAY_SHARED_SECRET=$(AGENT_GATEWAY_SHARED_SECRET) \
 		uv run --active alembic revision --autogenerate -m "$(m)"
 
 	-docker rm -f $(POSTGRES_CONTAINER) || true

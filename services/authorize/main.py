@@ -31,10 +31,8 @@ from contextlib import asynccontextmanager
 from api import api_rt
 from config import (
     ASYNC_ENGINE,
-    HOST,
-    PORT,
-    PROJECT_NAME,
-    limiter
+    limiter,
+    settings
 )
 from logger import logger
 from utils import wait_for_engine_connect
@@ -54,7 +52,7 @@ async def lifespan(app: FastAPI):
     """
     await wait_for_engine_connect(ASYNC_ENGINE)
 
-    logger.info(f"{PROJECT_NAME} запущено!")
+    logger.info(f"{settings.project_name} запущено!")
 
     yield
 
@@ -63,7 +61,7 @@ async def lifespan(app: FastAPI):
 
 
 app: FastAPI = FastAPI(
-    root_path=f"/{PROJECT_NAME}",
+    root_path=f"/{settings.project_name}",
     lifespan=lifespan
 )
 "Главное приложений FastAPI"
@@ -114,4 +112,4 @@ app.include_router(api_rt)
 
 
 if __name__ == '__main__':
-    uvicorn.run(app, host=HOST, port=int(PORT))
+    uvicorn.run(app, host=settings.host, port=settings.port)

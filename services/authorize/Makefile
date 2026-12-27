@@ -8,6 +8,7 @@ DB_PORT = 5532
 DB_NAME = authorize_test_db
 DB_USER = postgres
 DB_PASSWORD = postgres
+JWT_SECRET = test_jwt_secret
 
 
 tests: stop-containers test-db
@@ -17,6 +18,7 @@ tests: stop-containers test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	JWT_SECRET=$(JWT_SECRET) \
 	PYTHONPATH=. \
 	pytest -v -s --cov=. --cov-report=term-missing --cov-fail-under=90 ./tests
 	$(MAKE) stop-containers
@@ -43,6 +45,7 @@ migration: test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	JWT_SECRET=$(JWT_SECRET) \
 		uv run --active alembic upgrade head
 	@echo "Генерируем миграцию: $(m)"
 	DB_HOST=$(DB_HOST) \
@@ -50,6 +53,7 @@ migration: test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	JWT_SECRET=$(JWT_SECRET) \
 		uv run --active alembic revision --autogenerate -m "$(m)"
 
 	$(MAKE) stop-containers

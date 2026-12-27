@@ -47,7 +47,7 @@ from fastapi import Request
 from loguru import logger as _logger
 from logging.handlers import SocketHandler
 
-from config import PROJECT_NAME, LOGSTASH_HOST, LOGSTASH_PORT
+from config import settings
 
 
 class CustomLogger:
@@ -232,9 +232,9 @@ class CustomLogger:
 
 
 logger: CustomLogger = CustomLogger(
-    PROJECT_NAME,
-    LOGSTASH_HOST,
-    LOGSTASH_PORT,
+    settings.project_name,
+    settings.logstash_host,
+    settings.logstash_port,
     logging.INFO
 )
 """

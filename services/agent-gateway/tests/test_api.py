@@ -77,8 +77,8 @@ async def redis_cleanup(monkeypatch):
         config,
         "REDIS",
         config.Redis(
-            host=config.REDIS_HOST,
-            port=config.REDIS_PORT,
+            host=config.settings.redis_host,
+            port=config.settings.redis_port,
             decode_responses=True,
         ),
     )

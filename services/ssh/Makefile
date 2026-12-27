@@ -5,9 +5,14 @@ SSH_TEST_CONTAINER := fleethub-ssh-test
 SSH_TEST_PORT := 2222
 SSH_TEST_PASSWORD := root
 
+AUTHORIZE_SERVICE_URL = http://authorize:8201
+FLEET_SERVICE_URL = http://fleet:8101
+
 tests: start-container
 	@echo "Запускаем integration-тесты ssh..."
 	PYTHONPATH=. \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	FLEET_SERVICE_URL=$(FLEET_SERVICE_URL) \
 	SSH_TEST_HOST=localhost \
 	SSH_TEST_PORT=$(SSH_TEST_PORT) \
 	SSH_TEST_USERNAME=root \

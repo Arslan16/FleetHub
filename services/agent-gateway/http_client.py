@@ -10,7 +10,7 @@ import httpx
 
 from fastapi import HTTPException, status
 
-from config import AUTHORIZE_SERVICE_URL, FLEET_SERVICE_URL, FLEET_SHARED_SECRET
+from config import settings
 from logger import logger
 
 
@@ -142,13 +142,13 @@ class HTTPClient:
                     "cpu_cores": cpu_cores,
                     "cpu_max_frequency": cpu_max_frequency
                 },
-                headers={"Authorization": f"Bearer {FLEET_SHARED_SECRET}"}
+                headers={"Authorization": f"Bearer {settings.fleet_shared_secret.get_secret_value()}"}
             )
         except Exception as exc:
             logger.exception(exc)
 
 
 HTTP: HTTPClient = HTTPClient(
-    auth_service_url=AUTHORIZE_SERVICE_URL,
-    fleet_service_url=FLEET_SERVICE_URL
+    auth_service_url=settings.authorize_service_url,
+    fleet_service_url=settings.fleet_service_url
 )

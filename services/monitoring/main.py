@@ -31,10 +31,8 @@ from contextlib import asynccontextmanager
 from api import api_rt
 from config import (
     ASYNC_ENGINE,
-    PROJECT_NAME,
-    HOST,
-    PORT,
-    limiter
+    limiter,
+    settings
 )
 from logger import logger
 from rmq_manager import RABBITMQ_MANAGER
@@ -61,7 +59,7 @@ async def lifespan(app: FastAPI):
 
     rabbitmq_connection_task: asyncio.Task = asyncio.create_task(register_callback_on_metrics_queue())
 
-    logger.info(f"{PROJECT_NAME} запущено!")
+    logger.info(f"{settings.project_name} запущено!")
     yield
 
     await cancel_async_task(rabbitmq_connection_task)
@@ -72,7 +70,7 @@ async def lifespan(app: FastAPI):
 
 app: FastAPI = FastAPI(
     lifespan=lifespan,
-    root_path=f"/{PROJECT_NAME}"
+    root_path=f"/{settings.project_name}"
 )
 "Главное приложений FastAPI"
 
@@ -122,4 +120,4 @@ app.include_router(api_rt) # prefix "/api"
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host=HOST, port=int(PORT))
+    uvicorn.run(app, host=settings.host, port=settings.port)

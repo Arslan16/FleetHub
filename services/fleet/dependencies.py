@@ -11,7 +11,7 @@ from collections.abc import AsyncGenerator
 from fastapi import Depends, Request, HTTPException, status, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import FASTAPI_ASYNC_SESSIONMAKER, AGENT_GATEWAY_SHARED_SECRET
+from config import FASTAPI_ASYNC_SESSIONMAKER, settings
 from database import UsersManager, ServersManager
 from http_client import HTTP
 from schemas import UserContext
@@ -160,7 +160,7 @@ async def authenticate_service(
     Raises:
         HTTPException: Если переданные сервисные credentials некорректны.
     """
-    expected = f"Bearer {AGENT_GATEWAY_SHARED_SECRET}"
+    expected = f"Bearer {settings.agent_gateway_shared_secret.get_secret_value()}"
 
     if authorization != expected:
         raise HTTPException(

@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from hypothesis import HealthCheck
 from hypothesis import strategies as st
 
-from config import DATABASE_URL
+from config import settings
 from schemas import RegisterAgent
 
 
@@ -16,7 +16,7 @@ my_hypothesis_settings = {
 server_id_factory=st.integers(0, 100000)
 
 test_engine: AsyncEngine = create_async_engine(
-    DATABASE_URL
+    settings.database_url
 )
 test_async_sessionmaker = async_sessionmaker(test_engine)
 

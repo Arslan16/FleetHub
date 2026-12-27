@@ -6,12 +6,12 @@
     - RabbitMQManager: Класс для работы с RabbitMQ, содержит методы отправки сообщения в очередь, подключения и прочее.
 """
 import aio_pika
-import os
 import json
 
 from dataclasses import dataclass
 from typing import Any
 
+from config import settings
 from logger import logger
 
 
@@ -128,17 +128,17 @@ class RabbitMQManager:
 
 
 RABBITMQ_CREDINTAILS: RabbitMQCredentials = RabbitMQCredentials(
-    host=os.getenv("RABBITMQ_HOST", "localhost"),
-    port=int(os.getenv("RABBITMQ_PORT", "5672")),
-    login=os.getenv("RABBITMQ_USER"),
-    password=os.getenv("RABBITMQ_PASSWORD")
+    host=settings.rabbitmq_host,
+    port=settings.rabbitmq_port,
+    login=settings.rabbitmq_user,
+    password=settings.rabbitmq_password.get_secret_value()
 )
 "Авторизационные данные для RabbitMQ"
 
 RABBITMQ_MANAGER: RabbitMQManager = RabbitMQManager(RABBITMQ_CREDINTAILS)
 "Глобальный RabbitMQ менеджер для управления очередями и отправки сообщений"
 
-RABBITMQ_METRICS_QUEUE: str = os.getenv("RABBITMQ_METRICS_QUEUE")
+RABBITMQ_METRICS_QUEUE: str = settings.rabbitmq_metrics_queue
 "Наименование очереди для отправки метрик"
 
 

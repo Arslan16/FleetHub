@@ -37,6 +37,9 @@ services:
       DB_NAME: ${FLEET_DB_NAME}
       DB_USER: ${FLEET_DB_USER}
       DB_PASSWORD: ${FLEET_DB_PASSWORD}
+      AUTHORIZE_SERVICE_URL: http://authorize:${AUTHORIZE_APP_PORT}
+      AGENT_GATEWAY_SERVICE_URL: "http://agent-gateway:${AGENT_GATEWAY_APP_PORT}"
+      AGENT_GATEWAY_SHARED_SECRET: ${FLEET_AGENT_GATEWAY_SHARED_AUTH_SECRET}
     networks:
       - backend
 

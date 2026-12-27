@@ -27,7 +27,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 
-from config import JWT_EXP_TIME
+from config import settings
 from database import UsersManager
 from dependencies import get_users_manager, get_current_user
 from utils import create_access_token
@@ -64,14 +64,14 @@ async def login_post_hander(
                     "role": user.role,
                     "login": data.login
                 },
-                expires_delta=timedelta(seconds=JWT_EXP_TIME)
+                expires_delta=timedelta(seconds=settings.jwt_exp_time)
             )
             response = JSONResponse({"ok": True})
             response.set_cookie(
                 key="access_token",
                 value=token,
                 httponly=True,
-                max_age=JWT_EXP_TIME,
+                max_age=settings.jwt_exp_time,
                 samesite="lax"
             )
             logger.info(
@@ -121,14 +121,14 @@ async def register_post_handler(
                 "role": UserContext.UserRoles.client.value,
                 "login": data.login
             },
-            expires_delta=timedelta(seconds=JWT_EXP_TIME)
+            expires_delta=timedelta(seconds=settings.jwt_exp_time)
         )
         response = JSONResponse({"ok": True})
         response.set_cookie(
             key="access_token",
             value=token,
             httponly=True,
-            max_age=JWT_EXP_TIME,
+            max_age=settings.jwt_exp_time,
             samesite="lax"
         )
         logger.info(

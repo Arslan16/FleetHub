@@ -1,16 +1,16 @@
 """
 Модуль конфигурации сервиса Authorize.
 
-Содержит централизованные настройки приложения, загружаемые из переменных
-окружения, а также инициализацию основных инфраструктурных компонентов.
+Содержит типизированную схему настроек приложения на основе pydantic-settings,
+загружаемую из переменных окружения и файла `.env`, а также инициализацию
+основных инфраструктурных компонентов.
 
 Модуль отвечает за:
+- валидацию и загрузку настроек из переменных окружения;
 - настройку подключения к PostgreSQL через SQLAlchemy Async Engine;
 - создание фабрики асинхронных сессий базы данных для FastAPI;
 - настройку параметров запуска FastAPI приложения;
 - инициализацию ограничения частоты запросов через SlowAPI;
-- настройку подключения к Redis;
-- конфигурацию взаимодействия с внешними сервисами;
 - настройку отправки логов в Logstash.
 
 Конфигурация сервиса выполняется через переменные окружения, что позволяет
@@ -18,41 +18,107 @@
 локальная разработка, Docker Compose и Kubernetes.
 """
 import json
-import os
 
+from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 
 CURRENT_DIR: Path = Path(__file__).resolve().parent
 "Абсолютный путь к текущей папке"
 
-PROJECT_NAME: str = "authorize"
-"Имя проекта для создания веб путей (root_path)"
 
-DB_HOST = os.getenv("DB_HOST")
-"Хост на котором находится база данных"
+class Settings(BaseSettings):
+    """
+    Схема настроек сервиса Authorize.
 
-DB_PORT = os.getenv("DB_PORT")
-"Порт базы данных"
+    Значения читаются из переменных окружения (и файла `.env` в рабочей
+    директории). Обязательные поля должны быть заданы явно — при их
+    отсутствии или некорректном формате приложение завершится ошибкой
+    валидации сразу при старте.
 
-DB_NAME = os.getenv("DB_NAME")
-"Имя базы данных"
+    Attributes:
+        project_name (str): Имя сервиса (префикс root_path и поле service в логах).
+        db_host (str): Хост PostgreSQL.
+        db_port (int): Порт PostgreSQL.
+        db_name (str): Имя базы данных.
+        db_user (str): Пользователь базы данных.
+        db_password (SecretStr): Пароль базы данных.
+        jwt_secret (SecretStr): Секрет для подписи JWT токенов.
+        jwt_exp_time (int): Время жизни JWT токена в секундах.
+        host (str): Хост, на котором запускается FastAPI (env `APP_HOST`).
+        port (int): Порт, на котором запускается FastAPI (env `APP_PORT`).
+        logstash_host (str | None): Хост Logstash для отправки логов.
+        logstash_port (int): Порт Logstash.
+        rate_limit (str): Допустимая частота запросов к сервису.
+    """
 
-DB_USER = os.getenv("DB_USER")
-"Имя пользователя базы данных"
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
 
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-"Пароль к базе данных"
+    project_name: str = "authorize"
 
-DATABASE_URL = f"postgresql+asyncpg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-"Собираемая из переменных окружения строка подключения к базе данных"
+    db_host: str = Field(min_length=1)
+    db_port: int = Field(ge=1, le=65535)
+    db_name: str = Field(min_length=1)
+    db_user: str = Field(min_length=1)
+    db_password: SecretStr = Field(min_length=1)
+
+    jwt_secret: SecretStr = Field(min_length=1)
+    jwt_exp_time: int = Field(default=1800, gt=0)
+
+    host: str = Field(default="localhost", validation_alias="APP_HOST")
+    port: int = Field(default=8001, ge=1, le=65535, validation_alias="APP_PORT")
+
+    logstash_host: str | None = None
+    logstash_port: int = Field(default=5000, ge=1, le=65535)
+
+    rate_limit: str = "1/1second"
+
+    @property
+    def database_url(self) -> str:
+        """
+        Собирает строку подключения к PostgreSQL из полей настроек.
+
+        Returns:
+            str: DSN для асинхронного драйвера asyncpg.
+        """
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        ).render_as_string(hide_password=False)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """
+    Возвращает кэшированный экземпляр настроек.
+
+    Returns:
+        Settings: Валидированный объект настроек сервиса.
+    """
+    return Settings()
+
+
+settings: Settings = get_settings()
+"""Единственный экземпляр настроек сервиса Authorize"""
 
 ASYNC_ENGINE: AsyncEngine = create_async_engine(
-    url=DATABASE_URL,
+    url=settings.database_url,
     pool_pre_ping=True,
     future=True,
     json_serializer=lambda obj: json.dumps(obj, ensure_ascii=False)
@@ -62,43 +128,16 @@ ASYNC_ENGINE: AsyncEngine = create_async_engine(
 FASTAPI_ASYNC_SESSIONMAKER = async_sessionmaker(ASYNC_ENGINE, expire_on_commit=False)
 "Специализированная для FastAPI асинхронная фабрика сессий БД. При вызове создает сессию"
 
-JWT_SECRET: int = os.getenv("JWT_SECRET", "localhost")
-"Соль для шифрования jwt"
-
-JWT_EXP_TIME: int = int(os.getenv("JWT_EXP_TIME", "1800"))
-"Срок на который выдается jwt токен"
-
-HOST: str = os.getenv("APP_HOST", "localhost")
-"Хост на котором будет запускаться FastAPI, по умолчанию 'localhost'"
-
-PORT: int = int(os.getenv("APP_PORT", "8001"))
-"Порт на котором будет запускаться FastAPI, по умолчанию 8001"
-
 limiter: Limiter = Limiter(key_func=get_remote_address)
 """Ограничитель запросов для FastAPI для предотварщения спама и флуда"""
-
-RATE_LIMIT: str = "1/1second"
-"Допустимая частота запросов к сервисам"
-
-LOGSTASH_HOST: str = os.getenv("LOGSTASH_HOST")
-"Хост (контейнер) в котором запущен logstash для отправки логов"
-
-LOGSTASH_PORT: int = int(os.getenv("LOGSTASH_PORT", "5000"))
-"Пор на котором котором запущен logstash для отправки логов"
 
 
 __all__: list[str] = [
     "CURRENT_DIR",
-    "PROJECT_NAME",
-    "DATABASE_URL",
+    "Settings",
+    "get_settings",
+    "settings",
     "ASYNC_ENGINE",
     "FASTAPI_ASYNC_SESSIONMAKER",
-    "JWT_SECRET",
-    "JWT_EXP_TIME",
-    "HOST",
-    "PORT",
-    "limiter",
-    "RATE_LIMIT",
-    "LOGSTASH_HOST",
-    "LOGSTASH_PORT"
+    "limiter"
 ]

@@ -18,6 +18,9 @@ RABBITMQ_USER = guest
 RABBITMQ_PASSWORD = guest
 RABBITMQ_METRICS_QUEUE = test_queue
 
+AUTHORIZE_SERVICE_URL = http://authorize:8201
+FLEET_SERVICE_URL = http://fleet:8101
+
 
 tests: stop-containers test-db test-rabbitmq
 	@echo "Запускаем unit-тесты fleet..."
@@ -26,7 +29,11 @@ tests: stop-containers test-db test-rabbitmq
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	FLEET_SERVICE_URL=$(FLEET_SERVICE_URL) \
 	RABBITMQ_PORT=$(RABBITMQ_PORT) \
+	RABBITMQ_USER=$(RABBITMQ_USER) \
+	RABBITMQ_PASSWORD=$(RABBITMQ_PASSWORD) \
 	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 	PYTHONPATH=. \
 	pytest -vv -s --cov=. --cov-report=term-missing --cov-fail-under=90 ./tests --tb=short 2>&1
@@ -58,6 +65,12 @@ migration: stop-containers test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	FLEET_SERVICE_URL=$(FLEET_SERVICE_URL) \
+	RABBITMQ_PORT=$(RABBITMQ_PORT) \
+	RABBITMQ_USER=$(RABBITMQ_USER) \
+	RABBITMQ_PASSWORD=$(RABBITMQ_PASSWORD) \
+	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 		uv run --active alembic upgrade head
 	@echo "Генерируем миграцию: $(m)"
 	DB_HOST=$(DB_HOST) \
@@ -65,6 +78,12 @@ migration: stop-containers test-db
 	DB_NAME=$(DB_NAME) \
 	DB_USER=$(DB_USER) \
 	DB_PASSWORD=$(DB_PASSWORD) \
+	AUTHORIZE_SERVICE_URL=$(AUTHORIZE_SERVICE_URL) \
+	FLEET_SERVICE_URL=$(FLEET_SERVICE_URL) \
+	RABBITMQ_PORT=$(RABBITMQ_PORT) \
+	RABBITMQ_USER=$(RABBITMQ_USER) \
+	RABBITMQ_PASSWORD=$(RABBITMQ_PASSWORD) \
+	RABBITMQ_METRICS_QUEUE=$(RABBITMQ_METRICS_QUEUE) \
 		uv run --active alembic revision --autogenerate -m "$(m)"
 	$(MAKE) stop-containers
 
