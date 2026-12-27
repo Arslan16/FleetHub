@@ -41,11 +41,11 @@
     | docker.elastic.co/elasticsearch/elasticsearch:8.13.4 | Хранение и поиск логов |
     | docker.elastic.co/logstash/logstash:8.13.4 | Обработка логов |
     | docker.elastic.co/kibana/kibana:8.13.4 | Визуализация логов |
-    | postgres:15.17 | Реляционные базы данных |
+    | postgres:17 | Реляционные базы данных |
     | timescale/timescaledb:2.28.3-pg17 | Временные ряды и метрики |
     | rabbitmq:4-management | Брокер сообщений |
     | redis:8-alpine | Кэширование |
-    | golang:1.24-alpine | Среда сборки Go-компонентов |
+    | golang:1.26-alpine | Среда сборки Go-компонентов |
     | python:3.14-slim | Среда выполнения и сборки Python-сервисов |
     | node:22 | Среда выполненрия и сборки React frontend |
     | nginx:alpine | Маршрутизация и раздача статики во Frontend |
@@ -56,7 +56,7 @@
 
     **5.2** Node.js (`v22.22.1`) (Пакетный менеджер - `npm`) (Зависимости см. в `/services/frontend/package.json`)
     
-    **5.3** Go (`go1.26.0`) (Зависимости см в `/services/agent/go.mod`)
+    **5.3** Go (`go1.24.0`) (Зависимости см в `/services/agent/go.mod`)
 
 6. **Используемые сетевые порты**
 

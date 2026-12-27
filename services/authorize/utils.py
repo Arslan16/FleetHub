@@ -18,13 +18,13 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from fastapi.exceptions import HTTPException
 
-from config import JWT_SECRET, JWT_EXP_TIME
+from config import JWT_SECRET
 from logger import logger
 
 
 def create_access_token(
     data: dict,
-    expires_delta: timedelta | None = None
+    expires_delta: timedelta
 ) -> str:
     """
     Создает JWT токен
@@ -34,7 +34,7 @@ def create_access_token(
         expires_delta (datetime.timedelta): Время жизни токена
     """
     to_encode = data.copy()
-    expire = datetime.now() + (expires_delta or timedelta(minutes=JWT_EXP_TIME))
+    expire = datetime.now() + expires_delta
     to_encode.update({"exp": int(expire.timestamp())})
     jwt_obj = jwt.JWT()
     jwk_obj = jwt.jwk.OctetJWK(JWT_SECRET.encode())
